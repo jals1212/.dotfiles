@@ -1,7 +1,23 @@
 # pi-spaces config: https://github.com/jals1212/pi-spaces#profiles
 #
-# The built-in profile "pi" is always there: base runs `pi`, a space runs
-# `pi --space {name}`, home ~/.pi/agent, spaces in ~/.pi/spaces.
+# The built-in profile "pi" is always there, set up like this; add a
+# [profiles.pi] table to change it:
+#
+#   [profiles.pi]
+#   home = "~/.pi/agent"
+#   dir = "~/.pi/spaces"
+#   commands = { base = "pi", space = "pi --space {name}" }
+#
+# A profile for another program that runs Pi, for example:
+#
+#   [profiles.ml]
+#   home = "~/.my-launcher/agent"
+#   spaceEnv = { MY_LAUNCHER_CONFIG_HOME = "{home}/config" }
+#
+#   [profiles.ml.commands]
+#   base = "my-launcher"
+#   space = "my-launcher --home {home}"
+#   setup = "my-launcher --home {home} setup"
 
 schema = "pi-spaces.config/v2"
 
@@ -9,9 +25,7 @@ schema = "pi-spaces.config/v2"
 home = "~/.gentle-shell/agent"
 spaceEnv = { GENTLE_PI_CONFIG_HOME = "{space}/gentle-ai" }
 
-# Base runs plain gentle-shell: any --home makes it read ~/.pi/gentle-ai
-# instead of its own ~/.gentle-shell/gentle-ai.
 [profiles.gentle.commands]
 base = "gentle-shell"
 space = "gentle-shell --home {home}"
-setup = "gentle-shell --home {home} setup"
+setup = "env GENTLE_PI_CONFIG_HOME={space} gentle-shell --home {home} setup"
