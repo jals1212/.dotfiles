@@ -25,6 +25,8 @@ rust = "latest"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node"]
+# New releases wait 12h before mise installs them (mise's default is 24h).
+minimum_release_age = "12h"
 # Own global CLIs install their newest release at once, without the
 # release-age wait. Needs exact tool names (npm:@jals1212/* does not match),
 # so add each new own global tool here.
