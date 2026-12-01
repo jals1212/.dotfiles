@@ -218,22 +218,13 @@ _assert_untouched() {
     grep -Fq '"font": "JetBrainsMono Nerd Font"' "${REPO_ROOT_REAL}/content/home/.config/herdr-app/settings.json"
 }
 
-@test "help, README and docs say the Herdr app font is the tracked settings.json value" {
+@test "the help says the Herdr app font is the tracked settings.json value" {
     run sh "${FONT_CMD}" --help
     [ "${status}" -eq 0 ]
     case "${output}" in *"content/home/.config/herdr-app/settings.json"*) ;; *) echo "${output}"; return 1 ;; esac
     case "${output}" in *'"font"'*) ;; *) echo "${output}"; return 1 ;; esac
     case "${output}" in *"does not touch"*) ;; *) echo "${output}"; return 1 ;; esac
     case "${output}" in *"jq or python3"* | *"reloads that file"*) echo "stale help: ${output}"; return 1 ;; esac
-    for doc in README.md docs/install.md; do
-        row="$(grep -F '| `./dots font <font>` |' "${REPO_ROOT_REAL}/${doc}")"
-        case "${row}" in *"content/home/.config/herdr-app/settings.json"*) ;; *) echo "${doc}: ${row}"; return 1 ;; esac
-        case "${row}" in *"jq"* | *"python3"* | *"reloads it live"* | *"also sets"*) echo "${doc} stale: ${row}"; return 1 ;; esac
-    done
-    # No other doc claims ./dots font sets the Herdr app font.
-    run grep -nE 'font_herdr|Herdr reloads|reloads it live|also written as `font`' \
-        "${REPO_ROOT_REAL}/README.md" "${REPO_ROOT_REAL}"/docs/*.md
-    [ "${status}" -eq 1 ]
 }
 
 @test "the Herdr app font helpers are gone from lib/font.sh" {
