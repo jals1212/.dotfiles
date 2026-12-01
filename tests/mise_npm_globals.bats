@@ -20,6 +20,10 @@ MISE_CONFIG="${REPO_ROOT_REAL}/content/home/.config/mise/config.toml"
     grep -Fq 'minimum_release_age_excludes = ["npm:pi-spaces-cli"]' "${MISE_CONFIG}"
 }
 
+@test "release-age gate is lowered from mise's 24h default to 12h" {
+    grep -Fxq 'minimum_release_age = "12h"' "${MISE_CONFIG}"
+}
+
 @test "Brewfile does not duplicate CLIs owned by mise" {
     brewfile="${REPO_ROOT_REAL}/config/Brewfile"
     run grep -Eq '^brew "pi-coding-agent"' "${brewfile}"
