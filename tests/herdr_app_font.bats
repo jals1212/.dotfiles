@@ -63,9 +63,11 @@ _tools_path() {
     printf '%s' "${SANDBOX}/tools"
 }
 
-# _make_state <state> — put the settings.json in <state>; the symlink points
-# into a fake repo file under ${SANDBOX}/repo.
+# _make_state <state> — put the settings.json in <state>, starting from scratch
+# so no earlier state (a symlink, say) leaks in; the symlink points into a fake
+# repo file under ${SANDBOX}/repo.
 _make_state() {
+    rm -rf "$(dirname "${SETTINGS}")" "${SANDBOX}/repo"
     case "$1" in
         symlink)
             mkdir -p "$(dirname "${SETTINGS}")" "${SANDBOX}/repo"
@@ -88,7 +90,8 @@ _make_state() {
     esac
 }
 
-# _assert_untouched <state> <path-env> — run `./dots font iosevka` and prove
+# _assert_untouched <state> <prefix>... — run `<prefix> sh dots font iosevka`
+# (the prefix is `env`, optionally with a PATH=... assignment) and prove
 # S2 (settings.json and the fake repo file identical, nothing created, no
 # Herdr mention, exit 0) and S3 (ghostty font.conf and DOTS_FONT as before).
 _assert_untouched() {
@@ -145,12 +148,12 @@ _assert_untouched() {
 @test "herdr-app not selected: every state is left as it was" {
     _select tmux ghostty
     _assert_untouched symlink env
+    [ -L "${SETTINGS}" ]
     _assert_untouched regular env
-    rm -rf "${HOME}/.config/herdr-app" "${SANDBOX}/repo"
+    [ -f "${SETTINGS}" ] && [ ! -L "${SETTINGS}" ]
     _assert_untouched empty env
-    rm -rf "${HOME}/.config/herdr-app"
+    [ ! -s "${SETTINGS}" ] && [ ! -L "${SETTINGS}" ]
     _assert_untouched invalid env
-    rm -rf "${HOME}/.config/herdr-app"
     _assert_untouched missing env
     [ ! -e "${HOME}/.config/herdr-app" ]
 }
