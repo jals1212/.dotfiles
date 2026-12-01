@@ -1,14 +1,14 @@
 #!/usr/bin/env bats
 bats_require_minimum_version 1.5.0
 # tests/herdr_app_font.bats
-# S10: when herdr-app is selected, `./dots font` (font_apply, shared with
-# `./dots update`) sets the key "font" of
-# ${XDG_CONFIG_HOME:-~/.config}/herdr-app/settings.json to the chosen font's
-# family and keeps every other key. Not selected: the file is not touched.
-# Invalid JSON or no jq/python3: warn, leave the file, font_apply still works.
+# S2/S3/S4/S5: `./dots font` (font_apply, shared with `./dots update`) never
+# reads, writes, replaces or re-links Herdr app's settings.json, whatever the
+# file is and whether herdr-app is selected or not. The Herdr app font is the
+# "font" value of the tracked content/home/.config/herdr-app/settings.json.
+# Everything else `./dots font` does (ghostty font.conf, DOTS_FONT) is unchanged.
 #
 # Safety: sandbox HOME and XDG_CONFIG_HOME; uname is a stub on PATH (no brew);
-# nothing reaches the host's ~/.config/herdr-app (the Herdr app reloads it live).
+# nothing reaches the host's ~/.config/herdr-app or the tracked repo file.
 
 REPO_ROOT_REAL="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
 
@@ -22,7 +22,6 @@ setup() {
     LOCAL_ZSH="${HOME}/.config/zsh/local.zsh"
     FONT_CMD="${REPO_ROOT_REAL}/src/commands/font.sh"
     SETTINGS="${HOME}/.config/herdr-app/settings.json"
-    PY="$(command -v python3 || true)"
     printf '#!/bin/sh\nprintf "Linux\\n"\n' > "${SANDBOX}/bin/uname"
     chmod +x "${SANDBOX}/bin/uname"
     export PATH="${SANDBOX}/bin:${PATH}"
@@ -32,22 +31,25 @@ teardown() {
     rm -rf "${SANDBOX}"
 }
 
+# _select <ids...> — record the component selection machine-locally.
 _select() {
     printf 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-%s}"\n' "$*" > "${LOCAL_ZSH}"
 }
 
-_has() { case "${output}" in *"$1"*) return 0 ;; esac; echo "missing: $1 in: ${output}"; return 1; }
-
-# _norm <file> — the JSON of <file> in canonical form (sorted keys, compact),
-# through python3 so the suite needs no jq (Dotbot already needs python3).
-_norm() {
-    [ -n "${PY}" ] || skip "needs python3"
-    "${PY}" -c 'import json, sys; print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), sort_keys=True, separators=(",", ":"), ensure_ascii=False))' "$1"
+# _snapshot <path> — what <path> is: symlink target, file bytes, or absence.
+_snapshot() {
+    if [ -L "$1" ]; then
+        printf 'link:%s\n' "$(readlink "$1")"
+    elif [ -f "$1" ]; then
+        printf 'file:%s\n' "$(cksum < "$1")"
+    elif [ -e "$1" ]; then
+        printf 'other\n'
+    else
+        printf 'absent\n'
+    fi
 }
 
-# _tools_path [python3] — PATH of symlinks to every system tool except jq and
-# python*, plus the host python3 when asked, so the font code sees exactly the
-# JSON tools the test wants it to.
+# _tools_path — PATH of symlinks to every system tool except jq and python*.
 _tools_path() {
     mkdir -p "${SANDBOX}/tools"
     for d in /usr/bin /bin /usr/sbin /sbin; do
@@ -57,178 +59,185 @@ _tools_path() {
             [ -e "${SANDBOX}/tools/${n}" ] || ln -s "${f}" "${SANDBOX}/tools/${n}"
         done
     done
-    [ "${1:-}" = python3 ] && ln -sf "$(command -v python3)" "${SANDBOX}/tools/python3"
     cp "${SANDBOX}/bin/uname" "${SANDBOX}/tools/uname.stub" && mv -f "${SANDBOX}/tools/uname.stub" "${SANDBOX}/tools/uname"
     printf '%s' "${SANDBOX}/tools"
 }
 
-@test "selected: sets font and keeps every other key" {
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '{"font_size": 14, "ui_font": "Inter", "theme": {"name": "x", "n": [1, 2]}, "font": "Old"}\n' > "${SETTINGS}"
-
-    run sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    [ "$(_norm "${SETTINGS}")" = '{"font":"IosevkaTerm NF","font_size":14,"theme":{"n":[1,2],"name":"x"},"ui_font":"Inter"}' ]
-    # No temp file left behind.
-    [ "$(ls "$(dirname "${SETTINGS}")")" = "settings.json" ]
+# _make_state <state> — put the settings.json in <state>; the symlink points
+# into a fake repo file under ${SANDBOX}/repo.
+_make_state() {
+    case "$1" in
+        symlink)
+            mkdir -p "$(dirname "${SETTINGS}")" "${SANDBOX}/repo"
+            printf '{"zoom": 1, "font": "JetBrainsMono Nerd Font"}\n' > "${SANDBOX}/repo/settings.json"
+            ln -s "${SANDBOX}/repo/settings.json" "${SETTINGS}"
+            ;;
+        regular)
+            mkdir -p "$(dirname "${SETTINGS}")"
+            printf '{ "font" : "Mine",\n  "font_size":14 }\n' > "${SETTINGS}"
+            ;;
+        empty)
+            mkdir -p "$(dirname "${SETTINGS}")"
+            : > "${SETTINGS}"
+            ;;
+        invalid)
+            mkdir -p "$(dirname "${SETTINGS}")"
+            printf '{"font_size": 14,,}\n' > "${SETTINGS}"
+            ;;
+        missing) ;;
+    esac
 }
 
-@test "selected: a missing file and directory are created with just the font" {
-    _select herdr-core herdr-app
-    [ ! -e "${HOME}/.config/herdr-app" ]
+# _assert_untouched <state> <path-env> — run `./dots font iosevka` and prove
+# S2 (settings.json and the fake repo file identical, nothing created, no
+# Herdr mention, exit 0) and S3 (ghostty font.conf and DOTS_FONT as before).
+_assert_untouched() {
+    _state="$1"
+    shift
+    _make_state "${_state}"
+    _before="$(_snapshot "${SETTINGS}")"
+    _repo_before="$(_snapshot "${SANDBOX}/repo/settings.json")"
+    _dir_before="$(ls -A "$(dirname "${SETTINGS}")" 2>/dev/null || echo none)"
 
-    run sh "${FONT_CMD}" jetbrains-mono
+    run "$@" sh "${FONT_CMD}" iosevka
     [ "${status}" -eq 0 ]
-    [ "$(_norm "${SETTINGS}")" = '{"font":"JetBrainsMono Nerd Font"}' ]
+    case "${output}" in *WARN* | *settings.json* | *Herdr*) echo "unexpected: ${output}"; return 1 ;; esac
+
+    [ "$(_snapshot "${SETTINGS}")" = "${_before}" ]
+    [ "$(_snapshot "${SANDBOX}/repo/settings.json")" = "${_repo_before}" ]
+    [ "$(ls -A "$(dirname "${SETTINGS}")" 2>/dev/null || echo none)" = "${_dir_before}" ]
+    [ "$(cat "${HOME}/.config/ghostty/font.conf")" = 'font-family = "IosevkaTerm NF"' ]
+    grep -Fqx 'export DOTS_FONT="${DOTS_FONT:-iosevka}"' "${LOCAL_ZSH}"
 }
 
-@test "selected: switching the font twice updates the same key" {
+@test "herdr-app selected, settings.json a symlink into a repo file: link and target untouched" {
     _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '{"font_size": 13}\n' > "${SETTINGS}"
-
-    sh "${FONT_CMD}" iosevka
-    [ "$(_norm "${SETTINGS}")" = '{"font":"IosevkaTerm NF","font_size":13}' ]
-    run sh "${FONT_CMD}" jetbrains-mono
-    [ "${status}" -eq 0 ]
-    [ "$(_norm "${SETTINGS}")" = '{"font":"JetBrainsMono Nerd Font","font_size":13}' ]
-}
-
-@test "selected: a settings.json symlink (the dots link) stays a link and its target gets the font" {
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")" "${SANDBOX}/repo"
-    printf '{"zoom": 1}\n' > "${SANDBOX}/repo/settings.json"
-    ln -s "${SANDBOX}/repo/settings.json" "${SETTINGS}"
-
-    run sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
+    _assert_untouched symlink env
     [ -L "${SETTINGS}" ]
     [ "$(readlink "${SETTINGS}")" = "${SANDBOX}/repo/settings.json" ]
-    [ "$(_norm "${SANDBOX}/repo/settings.json")" = '{"font":"IosevkaTerm NF","zoom":1}' ]
+    [ "$(cat "${SANDBOX}/repo/settings.json")" = '{"zoom": 1, "font": "JetBrainsMono Nerd Font"}' ]
     [ "$(ls "${SANDBOX}/repo")" = "settings.json" ]
 }
 
-@test "selected: XDG_CONFIG_HOME decides where settings.json lives" {
+@test "herdr-app selected, regular file: bytes unchanged" {
+    _select herdr-app
+    _assert_untouched regular env
+    [ ! -L "${SETTINGS}" ]
+}
+
+@test "herdr-app selected, empty file: stays empty" {
+    _select herdr-core herdr-app
+    _assert_untouched empty env
+    [ ! -s "${SETTINGS}" ]
+}
+
+@test "herdr-app selected, invalid JSON: unchanged and no warning" {
+    _select herdr-app
+    _assert_untouched invalid env
+}
+
+@test "herdr-app selected, missing file: no file and no directory created" {
+    _select herdr-app
+    _assert_untouched missing env
+    [ ! -e "${HOME}/.config/herdr-app" ]
+}
+
+@test "herdr-app not selected: every state is left as it was" {
+    _select tmux ghostty
+    _assert_untouched symlink env
+    _assert_untouched regular env
+    rm -rf "${HOME}/.config/herdr-app" "${SANDBOX}/repo"
+    _assert_untouched empty env
+    rm -rf "${HOME}/.config/herdr-app"
+    _assert_untouched invalid env
+    rm -rf "${HOME}/.config/herdr-app"
+    _assert_untouched missing env
+    [ ! -e "${HOME}/.config/herdr-app" ]
+}
+
+@test "nothing recorded: no settings.json and no directory" {
+    _assert_untouched missing env
+    [ ! -e "${HOME}/.config/herdr-app" ]
+}
+
+@test "XDG_CONFIG_HOME: neither that settings.json nor the home one is touched" {
+    _select herdr-app
+    export XDG_CONFIG_HOME="${SANDBOX}/xdg"
+    mkdir -p "${XDG_CONFIG_HOME}/herdr-app"
+    printf '{"font": "Mine"}\n' > "${XDG_CONFIG_HOME}/herdr-app/settings.json"
+    _before="$(_snapshot "${XDG_CONFIG_HOME}/herdr-app/settings.json")"
+
+    run sh "${FONT_CMD}" iosevka
+    [ "${status}" -eq 0 ]
+    [ "$(_snapshot "${XDG_CONFIG_HOME}/herdr-app/settings.json")" = "${_before}" ]
+    [ ! -e "${SETTINGS}" ]
+    [ ! -e "${HOME}/.config/herdr-app" ]
+    [ "$(ls "${XDG_CONFIG_HOME}/herdr-app")" = "settings.json" ]
+}
+
+@test "XDG_CONFIG_HOME without a settings.json: none is created" {
     _select herdr-app
     export XDG_CONFIG_HOME="${SANDBOX}/xdg"
     run sh "${FONT_CMD}" iosevka
     [ "${status}" -eq 0 ]
-    [ "$(_norm "${SANDBOX}/xdg/herdr-app/settings.json")" = '{"font":"IosevkaTerm NF"}' ]
-    [ ! -e "${SETTINGS}" ]
+    [ ! -e "${SANDBOX}/xdg/herdr-app" ]
 }
 
-@test "not selected: an existing settings.json is byte-identical" {
-    _select tmux ghostty
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '{ "font" : "Mine",\n  "font_size":14 }\n' > "${SETTINGS}"
-    cp "${SETTINGS}" "${SANDBOX}/before"
-
-    run sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    cmp -s "${SETTINGS}" "${SANDBOX}/before"
+@test "without jq and python3 there is no warning: Herdr app needs neither" {
+    _select herdr-app
+    _assert_untouched regular env PATH="$(_tools_path)"
 }
 
-@test "not selected (nothing recorded): no settings.json and no directory" {
+@test "switching the font twice still leaves settings.json alone" {
+    _select herdr-app
+    _make_state symlink
+    _before="$(_snapshot "${SETTINGS}")"
     run sh "${FONT_CMD}" iosevka
     [ "${status}" -eq 0 ]
+    run sh "${FONT_CMD}" jetbrains-mono
+    [ "${status}" -eq 0 ]
+    [ "$(_snapshot "${SETTINGS}")" = "${_before}" ]
+    [ "$(cat "${SANDBOX}/repo/settings.json")" = '{"zoom": 1, "font": "JetBrainsMono Nerd Font"}' ]
+    [ "$(cat "${HOME}/.config/ghostty/font.conf")" = 'font-family = "JetBrainsMono Nerd Font"' ]
+    grep -Fqx 'export DOTS_FONT="${DOTS_FONT:-jetbrains-mono}"' "${LOCAL_ZSH}"
+}
+
+@test "an unknown font is still rejected with the same message and exit code" {
+    _select herdr-app
+    run sh "${FONT_CMD}" comic
+    [ "${status}" -eq 1 ]
+    case "${output}" in *"Unknown font 'comic'. Supported: jetbrains-mono iosevka"*) ;; *) echo "${output}"; return 1 ;; esac
+    [ ! -e "${HOME}/.config/ghostty/font.conf" ]
     [ ! -e "${HOME}/.config/herdr-app" ]
 }
 
-@test "invalid JSON: warns, leaves the file, still applies the other steps, exit 0" {
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '{"font_size": 14,,}\n' > "${SETTINGS}"
-    cp "${SETTINGS}" "${SANDBOX}/before"
-
-    run sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    _has "[WARN]"
-    _has "settings.json"
-    cmp -s "${SETTINGS}" "${SANDBOX}/before"
-    [ "$(cat "${HOME}/.config/ghostty/font.conf")" = 'font-family = "IosevkaTerm NF"' ]
-    grep -Fqx 'export DOTS_FONT="${DOTS_FONT:-iosevka}"' "${LOCAL_ZSH}"
-    [ "$(ls "$(dirname "${SETTINGS}")")" = "settings.json" ]
+@test "the tracked Herdr app settings.json carries the font the docs name" {
+    grep -Fq '"font": "JetBrainsMono Nerd Font"' "${REPO_ROOT_REAL}/content/home/.config/herdr-app/settings.json"
 }
 
-@test "valid JSON that is not an object: warns and leaves the file" {
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '[1, 2]\n' > "${SETTINGS}"
-    cp "${SETTINGS}" "${SANDBOX}/before"
-
-    run sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    _has "[WARN]"
-    cmp -s "${SETTINGS}" "${SANDBOX}/before"
-}
-
-@test "without jq the python3 fallback sets the font and keeps other keys" {
-    command -v python3 >/dev/null 2>&1 || skip "needs python3"
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '{"font_size": 14, "ui_font": "Inter"}\n' > "${SETTINGS}"
-
-    run env PATH="$(_tools_path python3)" sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    [ "$(_norm "${SETTINGS}")" = '{"font":"IosevkaTerm NF","font_size":14,"ui_font":"Inter"}' ]
-
-    run env PATH="$(_tools_path python3)" sh "${FONT_CMD}" jetbrains-mono
-    [ "${status}" -eq 0 ]
-    [ "$(_norm "${SETTINGS}")" = '{"font":"JetBrainsMono Nerd Font","font_size":14,"ui_font":"Inter"}' ]
-}
-
-@test "without jq the python3 fallback also rejects invalid JSON" {
-    command -v python3 >/dev/null 2>&1 || skip "needs python3"
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf 'not json\n' > "${SETTINGS}"
-    cp "${SETTINGS}" "${SANDBOX}/before"
-
-    run env PATH="$(_tools_path python3)" sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    _has "[WARN]"
-    cmp -s "${SETTINGS}" "${SANDBOX}/before"
-}
-
-@test "an empty or whitespace-only settings.json counts as {}: the font is set, no warning (jq and python3)" {
-    command -v python3 >/dev/null 2>&1 || skip "needs python3"
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    for content in '' ' \n\t\n'; do
-        for path in "${PATH}" "$(_tools_path python3)"; do
-            printf "${content}" > "${SETTINGS}"
-            run env PATH="${path}" sh "${FONT_CMD}" iosevka
-            [ "${status}" -eq 0 ]
-            case "${output}" in *WARN*) echo "unexpected warning: ${output}"; return 1 ;; esac
-            [ "$(_norm "${SETTINGS}")" = '{"font":"IosevkaTerm NF"}' ]
-        done
-    done
-}
-
-@test "neither jq nor python3: warns, leaves the file, exit 0" {
-    _select herdr-app
-    mkdir -p "$(dirname "${SETTINGS}")"
-    printf '{"font_size": 14}\n' > "${SETTINGS}"
-    cp "${SETTINGS}" "${SANDBOX}/before"
-
-    run env PATH="$(_tools_path)" sh "${FONT_CMD}" iosevka
-    [ "${status}" -eq 0 ]
-    _has "[WARN]"
-    _has "jq"
-    cmp -s "${SETTINGS}" "${SANDBOX}/before"
-    [ "$(cat "${HOME}/.config/ghostty/font.conf")" = 'font-family = "IosevkaTerm NF"' ]
-}
-
-@test "help and docs mention the Herdr app font" {
+@test "help, README and docs say the Herdr app font is the tracked settings.json value" {
     run sh "${FONT_CMD}" --help
     [ "${status}" -eq 0 ]
-    _has "herdr-app/settings.json"
-    grep -q 'herdr-app/settings.json' "${REPO_ROOT_REAL}/docs/tools.md"
-    grep -q 'herdr-app/settings.json' "${REPO_ROOT_REAL}/docs/install.md"
+    case "${output}" in *"content/home/.config/herdr-app/settings.json"*) ;; *) echo "${output}"; return 1 ;; esac
+    case "${output}" in *'"font"'*) ;; *) echo "${output}"; return 1 ;; esac
+    case "${output}" in *"does not touch"*) ;; *) echo "${output}"; return 1 ;; esac
+    case "${output}" in *"jq or python3"* | *"reloads that file"*) echo "stale help: ${output}"; return 1 ;; esac
+    for doc in README.md docs/install.md; do
+        row="$(grep -F '| `./dots font <font>` |' "${REPO_ROOT_REAL}/${doc}")"
+        case "${row}" in *"content/home/.config/herdr-app/settings.json"*) ;; *) echo "${doc}: ${row}"; return 1 ;; esac
+        case "${row}" in *"jq"* | *"python3"* | *"reloads it live"* | *"also sets"*) echo "${doc} stale: ${row}"; return 1 ;; esac
+    done
+    # No other doc claims ./dots font sets the Herdr app font.
+    run grep -nE 'font_herdr|Herdr reloads|reloads it live|also written as `font`' \
+        "${REPO_ROOT_REAL}/README.md" "${REPO_ROOT_REAL}"/docs/*.md
+    [ "${status}" -eq 1 ]
 }
 
-@test "update runs font_apply, so it sets the Herdr app font too" {
+@test "the Herdr app font helpers are gone from lib/font.sh" {
+    run grep -nE 'font_herdr|_font_herdr|components_has|settings_path|jq|python3|log_warn.*Herdr' "${REPO_ROOT_REAL}/src/lib/font.sh"
+    [ "${status}" -eq 1 ]
+}
+
+@test "update still runs font_apply" {
     grep -q '^font_apply "${_active_font}"' "${REPO_ROOT_REAL}/src/commands/update.sh"
-    grep -q 'components.sh' "${REPO_ROOT_REAL}/src/commands/update.sh"
 }
