@@ -11,7 +11,9 @@ spaceEnv = { GENTLE_PI_CONFIG_HOME = "{space}/gentle-ai" }
 
 # Base runs plain gentle-shell: any --home makes it read ~/.pi/gentle-ai
 # instead of its own ~/.gentle-shell/gentle-ai.
+# setup sets GENTLE_PI_CONFIG_HOME itself to work around a gentle-shell setup
+# bug; keep it even though it differs from spaceEnv.
 [profiles.gentle.commands]
 base = "gentle-shell"
 space = "gentle-shell --home {home}"
-setup = "gentle-shell --home {home} setup"
+setup = "env GENTLE_PI_CONFIG_HOME={space} gentle-shell --home {home} setup"
