@@ -74,6 +74,13 @@ brew "make"
 brew "shellcheck"
 brew "vhs"
 
+# ── Keyboard firmware ────────────────────────────────
+# Flashers for the Corne (QMK; qmk itself is a mise pipx: tool): avrdude for
+# the Caterina half (right, Pro Micro), dfu-programmer for the Atmel DFU half
+# (left, Elite-C).
+brew "avrdude"
+brew "dfu-programmer"
+
 # ── AI agents ────────────────────────────────────────
 brew "gentleman-programming/tap/engram"
 brew "gentleman-programming/tap/gentle-ai"

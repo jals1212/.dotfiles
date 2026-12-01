@@ -23,6 +23,10 @@ rust = "latest"
 # vercel stays in the Brewfile: since 58.5.1 its npm releases lack SLSA
 # provenance, which aube's trust policy (rightly) refuses.
 
+# Global Python CLIs (pipx: backend), isolated from python upgrades.
+# qmk builds and flashes the Corne firmware (crkbd/rev1, keymap jals1212).
+"pipx:qmk" = "latest"
+
 [settings]
 idiomatic_version_file_enable_tools = ["node"]
 # New releases wait 12h before mise installs them (mise's default is 24h).
