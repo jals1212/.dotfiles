@@ -58,6 +58,6 @@ Like the zsh plugins (`zsh/plugins.zsh`), every tmux plugin, TPM included, is pi
 - [tmux-which-key](https://github.com/alexwforsythe/tmux-which-key) — `Ctrl-a Space` opens a binding helper popup.
 - [themux](https://github.com/jals1212/themux) — theme engine. Reads the active theme from `$DOTS_THEME` via `@themux_theme`; change it with `./dots theme`.
 
-## Ghostty and AeroSpace
+## Ghostty and OmniWM
 
-Ghostty and AeroSpace do not need plugin commands. Their shortcuts are listed in [keymaps.md](keymaps.md).
+Ghostty and OmniWM do not need plugin commands. Their shortcuts are listed in [keymaps.md](keymaps.md).

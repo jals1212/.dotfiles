@@ -2,7 +2,7 @@
 
 Shell shortcuts available after applying the dotfiles.
 
-Tool-level keybindings (tmux, Ghostty, AeroSpace, Neovim) live in [keymaps.md](keymaps.md). For the tools themselves see [tools.md](tools.md).
+Tool-level keybindings (tmux, Ghostty, OmniWM, Neovim) live in [keymaps.md](keymaps.md). For the tools themselves see [tools.md](tools.md).
 
 ## Abbreviations
 
