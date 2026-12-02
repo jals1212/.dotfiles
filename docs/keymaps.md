@@ -235,6 +235,8 @@ Hold `Shift` as well to move the focused window to the workspace instead of swit
 | --- | --- |
 | `Ctrl+Opt+/` | Toggle workspace layout |
 | `Ctrl+Opt+V` | Toggle column tabbed |
+| `Ctrl+Opt+Y` | Consume a window into the column: stacks them vertically |
+| `Ctrl+Opt+O` | Take the window out of its column into a new one (horizontal) |
 | `Ctrl+Opt+Return` | Toggle fullscreen |
 | `Ctrl+Opt+Shift+Space` | Toggle focused window floating |
 | `Ctrl+Opt+Shift+R` | Raise all floating windows |
@@ -252,6 +254,7 @@ Hold `Shift` as well to move the focused window to the workspace instead of swit
 | Key | Action |
 | --- | --- |
 | `Ctrl+Opt+Space` | Command palette (needs the macOS input-source shortcut off, see [Policy](#policy)) |
+| `Ctrl+Opt+P` | Command palette, windows only (search a window in any workspace) |
 | `Ctrl+Opt+M` | Menu anywhere |
 | `` Ctrl+Opt+` `` | Quake terminal |
 | `Ctrl+Opt+Shift+O` | Overview |

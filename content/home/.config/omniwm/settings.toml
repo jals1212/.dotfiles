@@ -843,11 +843,11 @@ binding = "Unassigned"
 id = "moveWindowUpOrToWorkspaceUp"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Control+Option+Y"
 id = "consumeWindowIntoColumn"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Control+Option+O"
 id = "expelWindowFromColumn"
 
 [[hotkeys]]
@@ -1219,7 +1219,7 @@ binding = "Control+Option+Space"
 id = "openCommandPalette"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Control+Option+P"
 id = "openCommandPalette.windows"
 
 [[hotkeys]]
