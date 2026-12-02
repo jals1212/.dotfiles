@@ -46,7 +46,7 @@
   - ~/.config/tmux
   - ~/.config/ghostty
   - ~/.config/herdr
-  - ~/.config/aerospace
+  - ~/.config/omniwm
   - ~/.config/mise
   - ~/.config/pi-spaces
   - ~/.config/bat
@@ -154,9 +154,10 @@
     # Mise — linked before the mise: directive so mise install reads the XDG path
     ~/.config/mise/config.toml: content/home/.config/mise/config.toml
 
-    # Aerospace — macOS only (if: predicate prevents link on Linux)
-    ~/.config/aerospace/aerospace.toml:
-      path: content/home/.config/aerospace/aerospace.toml
+    # OmniWM — macOS only. Only settings.toml is tracked; the shell/ directory next to it (the
+    # workspace bar, off here) stays out of the repo. OmniWM writes through this link.
+    ~/.config/omniwm/settings.toml:
+      path: content/home/.config/omniwm/settings.toml
       if: '[ "$(uname)" = Darwin ]'
 
     # duti — VSCodium default-app associations, macOS only, when vscodium is selected
