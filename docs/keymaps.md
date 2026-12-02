@@ -213,7 +213,7 @@ Hotkeys come from the tracked `content/home/.config/omniwm/settings.toml` (`[[ho
 | `Ctrl+Opt+Shift+Home` / `End` | Move column to first / last |
 | `Ctrl+Opt+Shift+Page Up` / `Page Down` | Move column to the workspace above / below |
 | `Ctrl+Opt+G` | Focus next monitor |
-| `Ctrl+Opt+V` | Focus last monitor |
+| `Ctrl+Opt+B` | Focus last monitor |
 
 ### Workspaces
 

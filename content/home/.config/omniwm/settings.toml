@@ -862,7 +862,7 @@ binding = "Unassigned"
 id = "focusMonitorPrevious"
 
 [[hotkeys]]
-binding = "Control+Option+V"
+binding = "Control+Option+B"
 id = "focusMonitorLast"
 
 [[hotkeys]]
