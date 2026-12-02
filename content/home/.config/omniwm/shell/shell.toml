@@ -1,0 +1,15 @@
+# OmniWM workspace bar: only the workspaces and the system stats, below the
+# macOS menu bar, transparent, with the white-text menubar theme (themes/).
+
+[profiles]
+
+[profiles.default]
+center = []
+leading = ["workspaces"]
+theme = "menubar"
+trailing = ["system-stats"]
+
+[profiles.default.workspaceBar]
+position = "belowMenuBar"
+reserveLayoutSpace = true
+transparentBackground = true

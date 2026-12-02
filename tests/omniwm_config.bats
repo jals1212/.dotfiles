@@ -71,7 +71,7 @@ assert s["statusBar"]["showIcon"] is True
 assert s["statusBar"]["showWorkspaceName"] is True
 assert s["general"]["preventSleepEnabled"] is False
 assert s["hiddenBar"]["enabled"] is False
-assert s["workspaceBar"]["enabled"] is False
+assert s["workspaceBar"]["enabled"] is True
 # OmniWM refuses the file without routing.arrangements, so it stays, empty;
 # a [monitors] table with only an empty ranking is reported as unrecognized.
 assert "monitors" not in s
@@ -86,11 +86,37 @@ assert s["routing"]["arrangements"] == []' "${SETTINGS}"
     run ! grep -rEq '/Users/|/home/[a-z]|(api[_-]?key|secret|token|password)[[:space:]]*=' "${OMNIWM}"
 }
 
-@test "the only tracked OmniWM file is settings.toml (shell/ is app-managed)" {
+@test "the tracked OmniWM files are settings.toml and the workspace bar's shell files" {
     # tracked and not-yet-tracked (non-ignored) files, so a stray shell/ file shows up too
     run git -C "${REPO_ROOT_REAL}" ls-files --cached --others --exclude-standard -- content/home/.config/omniwm
     [ "${status}" -eq 0 ]
-    [ "${output}" = "content/home/.config/omniwm/settings.toml" ] || { echo "${output}"; return 1; }
+    expected="$(printf '%s\n' \
+        content/home/.config/omniwm/settings.toml \
+        content/home/.config/omniwm/shell/shell.toml \
+        content/home/.config/omniwm/shell/themes/menubar.toml \
+        content/home/.config/omniwm/shell/widgets/workspaces/init.luau \
+        content/home/.config/omniwm/shell/widgets/workspaces/settings.toml)"
+    [ "$(printf '%s\n' "${output}" | sort)" = "${expected}" ] || { echo "${output}"; return 1; }
+}
+
+@test "the workspace bar shows only workspaces and system stats below the menu bar" {
+    command -v python3 >/dev/null 2>&1 || skip "python3 not installed"
+    python3 -c 'import tomllib' 2>/dev/null || skip "python3 has no tomllib"
+    run python3 -c '
+import sys, tomllib
+with open(sys.argv[1], "rb") as f:
+    p = tomllib.load(f)["profiles"]["default"]
+assert p["leading"] == ["workspaces"] and p["center"] == [] and p["trailing"] == ["system-stats"]
+assert p["theme"] == "menubar"
+assert p["workspaceBar"]["position"] == "belowMenuBar"' "${OMNIWM}/shell/shell.toml"
+    [ "${status}" -eq 0 ]
+}
+
+@test "the copied OmniWM shell files keep their GPL notice and say they were modified" {
+    for f in shell/themes/menubar.toml shell/widgets/workspaces/init.luau; do
+        grep -q 'SPDX-License-Identifier: GPL-2.0-only' "${OMNIWM}/${f}"
+        grep -q 'Modified from OmniWM' "${OMNIWM}/${f}"
+    done
 }
 
 # --- Brewfile and links -------------------------------------------------------
@@ -107,8 +133,13 @@ assert s["routing"]["arrangements"] == []' "${SETTINGS}"
     grep -Fq 'path: content/home/.config/omniwm/settings.toml' "${CONFIG}"
 }
 
-@test "nothing under OmniWM's shell/ is linked" {
-    run ! grep -Fq 'omniwm/shell' "${CONFIG}"
+@test "the workspace bar files are linked on macOS only, OmniWM's own shell files never" {
+    for target in shell/shell.toml shell/themes/menubar.toml shell/widgets/workspaces; do
+        run _link_if "~/.config/omniwm/${target}"
+        [ "${status}" -eq 0 ]
+        [[ "${output}" == *'[ "$(uname)" = Darwin ]'* ]] || { echo "${target}: ${output}"; return 1; }
+    done
+    run ! grep -Fq 'omniwm/shell/default' "${CONFIG}"
     run ! grep -Fq 'omniwm.d.luau' "${CONFIG}"
     run ! grep -Fq 'wallpaper.toml' "${CONFIG}"
 }
