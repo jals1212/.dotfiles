@@ -1083,11 +1083,11 @@ binding = "Control+Option+R"
 id = "resetWindowSecondarySpan"
 
 [[hotkeys]]
-binding = "Control+Option+Minus"
+binding = "Control+Option+U"
 id = "resizeContainerPrimarySpan.shrink"
 
 [[hotkeys]]
-binding = "Control+Option+Equal"
+binding = "Control+Option+I"
 id = "resizeContainerPrimarySpan.grow"
 
 [[hotkeys]]
@@ -1099,11 +1099,11 @@ binding = "Unassigned"
 id = "resizeWindowPrimarySpan.grow"
 
 [[hotkeys]]
-binding = "Control+Option+Shift+Minus"
+binding = "Control+Option+Shift+U"
 id = "resizeWindowSecondarySpan.shrink"
 
 [[hotkeys]]
-binding = "Control+Option+Shift+Equal"
+binding = "Control+Option+Shift+I"
 id = "resizeWindowSecondarySpan.grow"
 
 [[hotkeys]]
