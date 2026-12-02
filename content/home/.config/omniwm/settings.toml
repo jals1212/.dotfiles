@@ -127,9 +127,6 @@ shell = "system"
 shellExecutable = ""
 terminal = "terminal"
 
-[monitors]
-ranking = []
-
 [mouseWarp]
 constrainToArrangement = false
 enabled = true
