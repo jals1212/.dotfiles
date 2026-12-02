@@ -9,6 +9,7 @@ This document lists repo-owned keymaps. LazyVim and plugin defaults can add more
 - `ctrl-alt-r` is kept for AeroSpace `balance-sizes`.
 - Ghostty native tab shortcuts are unbound; pane/split shortcuts stay enabled.
 - Neovim disables `<A-j>` and `<A-k>` in insert/normal/visual modes to avoid accidental conflicts.
+- `./dots update` takes `Ctrl+Space` and `Ctrl+Opt+Space` off macOS: it turns off the two input-source shortcuts (symbolic hotkeys 60, "Select the previous input source", and 61, "Select next source in Input menu"), so `Ctrl+Space` reaches apps (Neovim, tmux) and `Ctrl+Opt+Space` is free for OmniWM's command palette. To turn one back on: System Settings → Keyboard → Keyboard Shortcuts → Input Sources (it lasts until the next `./dots update`).
 
 ## Neovim
 

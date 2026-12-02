@@ -189,6 +189,20 @@
     stdout: true
     stderr: true
 
+# ── Input-source shortcuts (macOS) ─────────────────────────────────────────────
+# Turn off macOS's two input-source shortcuts (symbolic hotkeys 60 Ctrl+Space and
+# 61 Ctrl+Opt+Space) so Ctrl+Space is free for apps and Ctrl+Opt+Space for
+# OmniWM's command palette. Every Mac, not tied to a component; a no-op on Linux,
+# idempotent, and only a warning when defaults or activateSettings fail:
+# content/home/.config/dots/macos-defaults.sh.
+- shell:
+  - description: Turn off the macOS input-source shortcuts Ctrl+Space and Ctrl+Opt+Space (macOS, defaults)
+    command: |
+      sh content/home/.config/dots/macos-defaults.sh || true
+    quiet: true
+    stdout: true
+    stderr: true
+
 # ── Herdr installers ───────────────────────────────────────────────────────────
 # Herdr's official installers, run only for the selected components (no version
 # pin). The conditions and the installer calls live in one script, also used by

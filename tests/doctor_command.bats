@@ -233,3 +233,97 @@ _nvim_sandbox() {
     run sh "${REPO_ROOT_REAL}/dots" doctor --help
     _has "Nvim theme         : dots-theme.lua link points at the active theme/flavor palette"
 }
+
+# --- macOS input-source shortcuts (symbolic hotkeys 60 and 61) -----------------
+
+# _hotkey_sandbox <uname> <hk60> <hk61> — registry of the one check, with a fake
+# `uname` and a fake `defaults` that prints entries 60 and 61 (1 on, 0 off) in
+# the real layout and logs every call. Creates ${SHIMS} and ${DEFAULTS_LOG}.
+_hotkey_sandbox() {
+    SHIMS="${SANDBOX}/shims"
+    DEFAULTS_LOG="${SANDBOX}/defaults.log"
+    mkdir -p "${SHIMS}"
+    : > "${DEFAULTS_LOG}"
+    printf '%s\n' \
+        'DOCTOR_CHECKS="check_input_source_shortcuts"' \
+        'export DOCTOR_CHECKS' >> "${REPO}/src/lib/doctor.sh"
+    printf '#!/bin/sh\necho %s\n' "$1" > "${SHIMS}/uname"
+    cat > "${SHIMS}/defaults" <<STUB
+#!/bin/sh
+echo "defaults \$*" >> "${DEFAULTS_LOG}"
+[ -e "${SANDBOX}/defaults_fails" ] && exit 1
+printf '{\n'
+printf '    60 =     {\n        enabled = %s;\n        value =         {\n            parameters =             (\n                32,\n                49,\n                262144\n            );\n            type = standard;\n        };\n    };\n' "$2"
+printf '    61 =     {\n        enabled = %s;\n        value =         {\n            parameters =             (\n                32,\n                49,\n                786432\n            );\n            type = standard;\n        };\n    };\n' "$3"
+printf '}\n'
+STUB
+    chmod +x "${SHIMS}"/*
+}
+
+@test "doctor passes the input-source shortcut checks on macOS when hotkeys 60 and 61 are off" {
+    _hotkey_sandbox Darwin 0 0
+
+    run env PATH="${SHIMS}:${PATH}" sh "${REPO}/dots" doctor
+    echo "${output}"
+
+    [ "${status}" -eq 0 ]
+    _has "[PASS] Ctrl+Space input-source shortcut off"
+    _has "[PASS] Ctrl+Opt+Space input-source shortcut off"
+    _lacks "[WARN]"
+    _lacks "[FAIL]"
+    _has "1/1 checks passed"
+    grep -Fq 'defaults read com.apple.symbolichotkeys AppleSymbolicHotKeys' "${DEFAULTS_LOG}"
+    [ "$(grep -c -v '^defaults read ' "${DEFAULTS_LOG}")" -eq 0 ]
+}
+
+@test "doctor warns, never fails, naming each input-source shortcut that is still on" {
+    _hotkey_sandbox Darwin 1 0
+
+    run env PATH="${SHIMS}:${PATH}" sh "${REPO}/dots" doctor
+    echo "${output}"
+
+    [ "${status}" -eq 0 ]
+    _has "[WARN] Ctrl+Space input-source shortcut: still on (run ./dots update)"
+    _has "[PASS] Ctrl+Opt+Space input-source shortcut off"
+    _lacks "[FAIL]"
+    _has "1/1 checks passed"
+
+    _hotkey_sandbox Darwin 0 1
+    run env PATH="${SHIMS}:${PATH}" sh "${REPO}/dots" doctor
+    [ "${status}" -eq 0 ]
+    _has "[PASS] Ctrl+Space input-source shortcut off"
+    _has "[WARN] Ctrl+Opt+Space input-source shortcut: still on (run ./dots update)"
+}
+
+@test "doctor warns for both input-source shortcuts when defaults is unreadable" {
+    _hotkey_sandbox Darwin 0 0
+    : > "${SANDBOX}/defaults_fails"
+
+    run env PATH="${SHIMS}:${PATH}" sh "${REPO}/dots" doctor
+    echo "${output}"
+
+    [ "${status}" -eq 0 ]
+    _has "[WARN] Ctrl+Space input-source shortcut: still on or unreadable (run ./dots update)"
+    _has "[WARN] Ctrl+Opt+Space input-source shortcut: still on or unreadable (run ./dots update)"
+    _lacks "[FAIL]"
+}
+
+@test "doctor skips the input-source shortcut check on Linux without calling defaults" {
+    _hotkey_sandbox Linux 1 1
+
+    run env PATH="${SHIMS}:${PATH}" sh "${REPO}/dots" doctor
+    echo "${output}"
+
+    [ "${status}" -eq 0 ]
+    _has "[SKIP] input-source shortcuts: macOS only"
+    _lacks "[WARN]"
+    _lacks "[PASS] Ctrl"
+    _has "1/1 checks passed"
+    [ ! -s "${DEFAULTS_LOG}" ]
+}
+
+@test "the input-source shortcut check is registered in the real doctor registry" {
+    . "${REPO_ROOT_REAL}/src/lib/log.sh"
+    . "${REPO_ROOT_REAL}/src/lib/doctor.sh"
+    case " ${DOCTOR_CHECKS} " in *" check_input_source_shortcuts "*) ;; *) echo "not registered"; return 1 ;; esac
+}
