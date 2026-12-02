@@ -35,6 +35,7 @@ cd ~/.dotfiles
    - `link:` creates every symlink from `$HOME` into the repo.
    - `mise:` runs `mise install`.
    - `shell:` rebuilds the bat cache.
+   - `shell:` on macOS (every Mac, not tied to a component) turns off the two input-source shortcuts, `Ctrl+Space` ("Select the previous input source") and `Ctrl+Opt+Space` ("Select next source in Input menu"), through `content/home/.config/dots/macos-defaults.sh`: it sets symbolic hotkeys 60 and 61 off with `defaults write com.apple.symbolichotkeys` and applies them with `activateSettings -u`, so no logout is needed. It is idempotent, leaves every other system shortcut as it was, does nothing on Linux, and only warns when `defaults` or `activateSettings` fail. To turn one back on, go to System Settings → Keyboard → Keyboard Shortcuts → Input Sources; it stays on until the next `./dots update`, which turns it off again. `./dots doctor` warns (never fails) when one is on.
 5. The theme switcher applies kanagawa/dragon.
 6. Existing regular files in `$HOME` are moved to `<path>.dotbot-backup.<timestamp>` before being replaced by symlinks (dotbot `backup: true` default).
 
@@ -68,13 +69,13 @@ What works on Debian/Ubuntu (and is covered by `tests/linux_portability.bats`):
 - **`bat` and `fd`**: Debian installs them as `batcat` and `fdfind`. The zsh files pick the Debian name when the plain one is not on `PATH` (`DOTS_BAT` / `DOTS_FD`, set in `~/.config/zsh/.zshenv`) and use it for `PAGER`, `MANPAGER`, the `cat`/`fp`/suffix aliases, the `find` abbreviation and the fzf commands and previews; `bat` and `fd` are also aliased to the Debian names for interactive use. Homebrew's own `bat`/`fd` keep their plain names.
 - **macOS-only shell function** (`cdf`) is not defined on Linux, like the macOS-only clipboard alias `C` (Linux gets `wl-copy`/`xclip` when present).
 - **`dots` in zsh** runs the repo it is linked from, wherever you cloned it (`~/.dotfiles` is no longer required). Export `DOTS_REPO=/path/to/clone` to pin a checkout; `~/.dotfiles` is the last resort when `functions.zsh` was copied instead of linked. The `dotfiles` alias opens the same path.
-- **`./dots doctor`** reports the macOS-only checks as `[SKIP] ... macOS only` instead of failing: OrbStack, the Docker CLI and its buildx/compose plugins (Docker comes from OrbStack here), and the ghostty config, theme link and theme marker (ghostty is a macOS cask in the Brewfile). A skipped check counts as passed in the summary.
+- **`./dots doctor`** reports the macOS-only checks as `[SKIP] ... macOS only` instead of failing: OrbStack, the Docker CLI and its buildx/compose plugins (Docker comes from OrbStack here), the ghostty config, theme link and theme marker (ghostty is a macOS cask in the Brewfile), and the input-source shortcuts check. A skipped check counts as passed in the summary.
 
 Known gaps on Linux:
 
 - The post-link `bat cache --build` step (`config/install.conf.yaml`) and the theme switcher's bat-cache rebuild look for a command named `bat`, so they are skipped when only `batcat` exists (the theme switcher warns). To get them back, put a `bat` on `PATH`: `mkdir -p ~/.local/bin && ln -s "$(command -v batcat)" ~/.local/bin/bat` (and `fd` likewise for `fdfind`), then re-run `./dots theme <theme> <flavor>`.
 - Terminal components are opt-in (`./dots components`): on Linux the Herdr app comes from Herdr's official installer when `herdr-app` is selected, the Herdr core from the core installer when `herdr-core` is selected (not when the app is), and Ghostty is not installed (its cask is macOS-only), though its config is still linked when `ghostty` is selected. Unchecking a recorded component uninstalls it after a confirmation (see `./dots components` below); on Linux that removes the official Herdr app install (`${XDG_DATA_HOME:-~/.local/share}/herdr-app`, `~/.local/bin/herdr-app`, its `.desktop`/icon files).
-- The macOS-only Brewfile entries (casks, AeroSpace, OrbStack, ghostty, and `vscodium` with `duti`), the Finder Quick Action and the VSCodium default-app step are not installed or linked on Linux. Neovim and Fresh are brew formulae and work on Linux when selected (`nvim`, `fresh`).
+- The macOS-only Brewfile entries (casks, AeroSpace, OrbStack, ghostty, and `vscodium` with `duti`), the Finder Quick Action, the VSCodium default-app step and the input-source shortcuts step are not installed, linked or run on Linux. Neovim and Fresh are brew formulae and work on Linux when selected (`nvim`, `fresh`).
 - The Homebrew installer needs `curl` and the build dependencies `./dots` installs through `apt-get`, `dnf` or `pacman`.
 
 ## Everyday commands

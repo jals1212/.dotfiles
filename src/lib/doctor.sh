@@ -31,6 +31,13 @@ if ! command -v components_has >/dev/null 2>&1; then
     fi
 fi
 
+if ! command -v macos_hotkey_enabled >/dev/null 2>&1; then
+    if [ -n "${REPO_ROOT:-}" ] && [ -f "${REPO_ROOT}/src/lib/macos_defaults.sh" ]; then
+        # shellcheck disable=SC1091
+        . "${REPO_ROOT}/src/lib/macos_defaults.sh"
+    fi
+fi
+
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
@@ -485,6 +492,26 @@ check_local_state() {
 }
 
 # ---------------------------------------------------------------------------
+# macOS input-source shortcuts (non-fatal): ./dots update turns symbolic hotkeys
+# 60 (Ctrl+Space) and 61 (Ctrl+Opt+Space) off, see content/home/.config/dots/macos-defaults.sh
+# ---------------------------------------------------------------------------
+# _doc_hotkey_off <id> <name>
+_doc_hotkey_off() {
+    _dho_state="$(macos_hotkey_enabled "${1}" 2>/dev/null)" || _dho_state=""
+    case "${_dho_state}" in
+        0) _doc_pass "${2} input-source shortcut off" ;;
+        1) _doc_warn "${2} input-source shortcut" "still on (run ./dots update)" ;;
+        *) _doc_warn "${2} input-source shortcut" "still on or unreadable (run ./dots update)" ;;
+    esac
+}
+check_input_source_shortcuts() {
+    _doc_macos_only "input-source shortcuts" && return 0
+    _doc_hotkey_off 60 "Ctrl+Space"
+    _doc_hotkey_off 61 "Ctrl+Opt+Space"
+    return 0
+}
+
+# ---------------------------------------------------------------------------
 # Stale dotbot-backup warning (non-fatal)
 # ---------------------------------------------------------------------------
 check_stale_backups() {
@@ -506,5 +533,5 @@ check_stale_backups() {
 # ---------------------------------------------------------------------------
 # Registry
 # ---------------------------------------------------------------------------
-DOCTOR_CHECKS="check_python3 check_brew check_zsh check_tmux check_herdr check_orbstack check_docker check_docker_buildx check_docker_compose check_nvim check_fresh check_git check_jq check_dotbot_submodule check_dotbot_brew_plugin check_dotbot_mise_plugin check_zshrc_link check_zprofile_link check_zshenv_link check_zdotdir_zshenv_link check_zsh_zinit_link check_zsh_tools_link check_zsh_prompt_link check_zsh_plugins_link check_nvim_link check_vscodium_link check_tmux_link check_tmux_theme_link check_ghostty_link check_herdr_link check_mise_link check_starship_link check_bat_config_link check_fzf_config_link check_eza_config_link check_bat_theme_link check_fzf_theme_link check_eza_theme_link check_lazygit_theme_link check_bottom_theme_link check_ghostty_theme_link check_theme_symlinks_agree check_nvim_theme_link check_tmux_prefix check_ghostty_theme_marker check_bat_config_theme check_fzf_shell_integration check_eza_theme_source check_starship_init check_tmux_theme check_starship_fence check_herdr_theme_fence check_local_state check_manifest_exists check_manifest_slim_schema check_stale_backups"
+DOCTOR_CHECKS="check_python3 check_brew check_zsh check_tmux check_herdr check_orbstack check_docker check_docker_buildx check_docker_compose check_nvim check_fresh check_git check_jq check_dotbot_submodule check_dotbot_brew_plugin check_dotbot_mise_plugin check_zshrc_link check_zprofile_link check_zshenv_link check_zdotdir_zshenv_link check_zsh_zinit_link check_zsh_tools_link check_zsh_prompt_link check_zsh_plugins_link check_nvim_link check_vscodium_link check_tmux_link check_tmux_theme_link check_ghostty_link check_herdr_link check_mise_link check_starship_link check_bat_config_link check_fzf_config_link check_eza_config_link check_bat_theme_link check_fzf_theme_link check_eza_theme_link check_lazygit_theme_link check_bottom_theme_link check_ghostty_theme_link check_theme_symlinks_agree check_nvim_theme_link check_tmux_prefix check_ghostty_theme_marker check_bat_config_theme check_fzf_shell_integration check_eza_theme_source check_starship_init check_tmux_theme check_starship_fence check_herdr_theme_fence check_local_state check_manifest_exists check_manifest_slim_schema check_input_source_shortcuts check_stale_backups"
 export DOCTOR_CHECKS
