@@ -90,7 +90,7 @@ _writes() { grep -c '^defaults write ' "${CALLS}" || true; }
     fi
 }
 
-@test "macos-defaults.sh run twice writes and applies nothing the second time" {
+@test "macos-defaults.sh run twice writes nothing the second time and applies again" {
     _run
     [ "${status}" -eq 0 ]
     : > "${CALLS}"
@@ -100,7 +100,7 @@ _writes() { grep -c '^defaults write ' "${CALLS}" || true; }
 
     [ "${status}" -eq 0 ]
     [ "$(_writes)" -eq 0 ]
-    ! grep -q '^activateSettings' "${CALLS}"
+    [ "$(grep -c '^activateSettings -u$' "${CALLS}")" -eq 1 ]
     [ "$(cat "${STATE}/hk60")" = 0 ]
     [ "$(cat "${STATE}/hk61")" = 0 ]
 }
@@ -177,4 +177,18 @@ _writes() { grep -c '^defaults write ' "${CALLS}" || true; }
     mac_n="$(grep -n 'sh content/home/.config/dots/macos-defaults.sh' "${conf}" | cut -d: -f1)"
     [ "${mac_n}" -gt "${duti_n}" ]
     [ $((mac_n - duti_n)) -lt 15 ]
+}
+
+@test "macos-defaults.sh retries activateSettings on the run after a failed apply" {
+    : > "${STATE}/fail_activate"
+    _run
+    [ "${status}" -eq 0 ]
+    rm "${STATE}/fail_activate"
+    : > "${CALLS}"
+
+    _run
+
+    [ "${status}" -eq 0 ]
+    [ "$(_writes)" -eq 0 ]
+    [ "$(grep -c '^activateSettings -u$' "${CALLS}")" -eq 1 ]
 }

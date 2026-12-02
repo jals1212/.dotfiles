@@ -8,8 +8,8 @@
 # 61 (Ctrl+Opt+Space, "Select next source in Input menu") in
 # com.apple.symbolichotkeys to enabled = false, keeping each one's key and
 # type = standard, then runs activateSettings -u so it applies without logging
-# out. A hotkey that is already off is not written again, so a second run
-# changes nothing and does not call activateSettings. Every other symbolic
+# out. A hotkey that is already off is not written again; activateSettings
+# runs on every macOS run, so a failed apply is retried. Every other symbolic
 # hotkey is left as it was. Re-enable one in System Settings > Keyboard >
 # Keyboard Shortcuts > Input Sources; it stays on until the next ./dots update.
 #
@@ -51,12 +51,11 @@ _hotkey_ensure_off() {
     return 2
 }
 
-changed=0
-if _hotkey_ensure_off 60 262144 "Ctrl+Space"; then changed=1; fi
-if _hotkey_ensure_off 61 786432 "Ctrl+Opt+Space"; then changed=1; fi
+_hotkey_ensure_off 60 262144 "Ctrl+Space" || true      # 262144: Control
+_hotkey_ensure_off 61 786432 "Ctrl+Opt+Space" || true  # 786432: Control+Option
 
-if [ "${changed}" -eq 1 ]; then
-    "${ACTIVATE_SETTINGS}" -u >/dev/null 2>&1 \
-        || log_warn "activateSettings -u failed; the input-source shortcuts apply after logging out and in"
-fi
+# Always apply (it only re-reads the preferences), so a run after a failed
+# apply retries it.
+"${ACTIVATE_SETTINGS}" -u >/dev/null 2>&1 \
+    || log_warn "activateSettings -u failed; the input-source shortcuts apply after logging out and in"
 exit 0
