@@ -4,9 +4,8 @@ This document lists repo-owned keymaps. LazyVim and plugin defaults can add more
 
 ## Policy
 
-- AeroSpace owns the global `ctrl-alt` namespace.
-- AeroSpace smart resize is intentionally limited to `ctrl-alt-minus` and `ctrl-alt-equal`.
-- `ctrl-alt-r` is kept for AeroSpace `balance-sizes`.
+- OmniWM owns the global `Ctrl+Opt` namespace: every OmniWM hotkey is `Ctrl+Opt` (plus `Shift` for the "move" variants), except the two monitor-focus hotkeys, which are `Ctrl+Cmd`.
+- The Corne sends the arrow keys for `Ctrl+Opt+H/J/K/L` (QMK key overrides, own fork), so `Ctrl+Opt+H/J/K/L` focuses left/down/up/right there.
 - Ghostty native tab shortcuts are unbound; pane/split shortcuts stay enabled.
 - Neovim disables `<A-j>` and `<A-k>` in insert/normal/visual modes to avoid accidental conflicts.
 - `./dots update` takes `Ctrl+Space` and `Ctrl+Opt+Space` off macOS: it turns off the two input-source shortcuts (symbolic hotkeys 60, "Select the previous input source", and 61, "Select next source in Input menu"), so `Ctrl+Space` reaches apps (Neovim, tmux) and `Ctrl+Opt+Space` is free for OmniWM's command palette. To turn one back on: System Settings → Keyboard → Keyboard Shortcuts → Input Sources (it lasts until the next `./dots update`).
@@ -200,39 +199,57 @@ Copy mode uses vi keys: `v` begins selection, `Ctrl-v` toggles rectangle selecti
 | `Shift-Enter` | Send escaped newline |
 | `Alt-s` | Write screen file to paste |
 
-## AeroSpace
+## OmniWM
 
-### Layout and focus
+Hotkeys come from the tracked `content/home/.config/omniwm/settings.toml` (`[[hotkeys]]`; every id not listed here is `Unassigned`). OmniWM writes that file when you change a hotkey in its Settings window.
+
+### Focus and move
 
 | Key | Action |
 | --- | --- |
-| `ctrl-alt-/` | Cycle tiles layout orientation |
-| `ctrl-alt-,` | Cycle accordion layout orientation |
-| `ctrl-alt-h/j/k/l` | Focus left/down/up/right |
-| `ctrl-alt-shift-h/j/k/l` | Move window left/down/up/right |
-| `ctrl-alt-minus` | Smart resize `-50` |
-| `ctrl-alt-equal` | Smart resize `+50` |
-| `ctrl-alt-r` | Balance sizes |
+| `Ctrl+Opt+←/↓/↑/→` | Focus left/down/up/right (`Ctrl+Opt+H/J/K/L` on the Corne) |
+| `Ctrl+Opt+Shift+←/↓/↑/→` | Move window left/down/up/right (`Ctrl+Opt+Shift+H/J/K/L` on the Corne) |
+| `Ctrl+Opt+Home` / `End` | Focus first / last column |
+| `Ctrl+Opt+Shift+Home` / `End` | Move column to first / last |
+| `Ctrl+Opt+Shift+Page Up` / `Page Down` | Move column to the workspace above / below |
+| `Ctrl+Cmd+Tab` | Focus next monitor |
+| `` Ctrl+Cmd+` `` | Focus last monitor |
 
 ### Workspaces
 
-| Key | Action |
-| --- | --- |
-| `ctrl-alt-1..9` | Switch to workspace `1..9` |
-| `ctrl-alt-q/w/e` | Switch to workspace `Q/W/E` |
-| `ctrl-alt-a/s/d` | Switch to workspace `A/S/D` |
-| `ctrl-alt-z/x/c` | Switch to workspace `Z/X/C` |
-| `ctrl-alt-shift-<workspace>` | Move focused window to workspace |
-| `ctrl-alt-tab` | Workspace back and forth |
-| `ctrl-alt-shift-tab` | Move workspace to next monitor |
-
-### Service mode
+Hold `Shift` as well to move the focused window to the workspace instead of switching to it.
 
 | Key | Action |
 | --- | --- |
-| `ctrl-alt-shift-;` | Enter service mode |
-| `Esc` | Reload config and return to main mode |
-| `r` | Flatten workspace tree and return |
-| `f` | Toggle floating/tiling and return |
-| `Backspace` | Close all windows except current and return |
-| `ctrl-alt-shift-h/j/k/l` | Join with direction and return |
+| `Ctrl+Opt+Q/W/E` | Workspaces `Q/W/E` (built-in display) |
+| `Ctrl+Opt+A/S/D` | Workspaces `A/S/D` (built-in display) |
+| `Ctrl+Opt+Z/X/C` | Workspaces `Z/X/C` (built-in display) |
+| `Ctrl+Opt+1..5` | Workspaces `1..5` (Secondary display) |
+| `Ctrl+Opt+6..9`, `Ctrl+Opt+0` | Workspaces `6..9` and `10` (Tertiary display) |
+| `Ctrl+Opt+Tab` | Workspace back and forth |
+
+### Layout and sizing
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+Opt+/` | Toggle workspace layout |
+| `Ctrl+Opt+T` | Toggle column tabbed |
+| `Ctrl+Opt+Return` | Toggle fullscreen |
+| `Ctrl+Opt+Shift+Space` | Toggle focused window floating |
+| `Ctrl+Opt+Shift+R` | Raise all floating windows |
+| `Ctrl+Opt+.` / `Ctrl+Opt+,` | Cycle size forward / backward |
+| `Ctrl+Opt+-` / `Ctrl+Opt+=` | Shrink / grow container |
+| `Ctrl+Opt+Shift+-` / `Ctrl+Opt+Shift+=` | Shrink / grow window (secondary span) |
+| `Ctrl+Opt+F` | Expand container to the available space |
+| `Ctrl+Opt+Shift+F` | Toggle container full span |
+| `Ctrl+Opt+R` | Reset window secondary span |
+| `Ctrl+Opt+Shift+B` | Balance sizes |
+
+### Tools
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+Opt+Space` | Command palette (needs the macOS input-source shortcut off, see [Policy](#policy)) |
+| `Ctrl+Opt+M` | Menu anywhere |
+| `` Ctrl+Opt+` `` | Quake terminal |
+| `Ctrl+Opt+Shift+O` | Overview |

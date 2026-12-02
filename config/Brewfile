@@ -7,8 +7,6 @@
 # only the items installed below, not the whole tap.
 # trusted: engram, gentle-ai and gga formulae below come from this third-party tap
 tap "gentleman-programming/tap", trusted: { formulae: ["engram", "gentle-ai", "gga"] }
-# trusted: the aerospace cask below comes from this third-party tap
-tap "nikitabobko/tap", trusted: { casks: ["aerospace"] } if OS.mac?
 # trusted: the open-pencil cask below comes from this third-party tap
 tap "open-pencil/tap", trusted: { casks: ["open-pencil"] } if OS.mac?
 
@@ -119,7 +117,7 @@ dots_font = dots_local[/^export DOTS_FONT="\$\{DOTS_FONT:-(.*)\}"$/, 1]
 cask(dots_font == "iosevka" ? "font-iosevka-term-nerd-font" : "font-jetbrains-mono-nerd-font") if OS.mac?
 
 # ── Window manager ───────────────────────────────────
-cask "nikitabobko/tap/aerospace" if OS.mac?
+cask "omniwm" if OS.mac?
 
 # ── GUI Apps (casks are macOS-only) ──────────────────
 cask "brave-browser" if OS.mac?

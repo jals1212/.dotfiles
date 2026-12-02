@@ -168,7 +168,7 @@ pnpm exec ci-local        # shellcheck + bats in a Linux container (needs Docker
 - [Tools](docs/tools.md) — common usage for managed CLI tools.
 - [Aliases](docs/aliases.md) — shell aliases and functions.
 - [Plugins](docs/plugins.md) — zsh/tmux plugin usage.
-- [Keymaps](docs/keymaps.md) — Neovim, tmux, Ghostty, AeroSpace shortcuts.
+- [Keymaps](docs/keymaps.md) — Neovim, tmux, Ghostty, OmniWM shortcuts.
 - [Themes](docs/themes.md) — theme switching and supported flavors.
 
 ## After Install
