@@ -650,7 +650,7 @@ binding = "Unassigned"
 id = "moveToWorkspaceSlot.9"
 
 [[hotkeys]]
-binding = "Control+Option+Tab"
+binding = "Control+Option+V"
 id = "workspaceBackAndForth"
 
 [[hotkeys]]
@@ -858,11 +858,11 @@ binding = "Control+Option+G"
 id = "focusMonitorNext"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Control+Option+B"
 id = "focusMonitorPrevious"
 
 [[hotkeys]]
-binding = "Control+Option+B"
+binding = "Control+Option+T"
 id = "focusMonitorLast"
 
 [[hotkeys]]
@@ -930,7 +930,7 @@ binding = "Control+Option+Shift+End"
 id = "moveColumnToLast"
 
 [[hotkeys]]
-binding = "Control+Option+T"
+binding = "Control+Option+Tab"
 id = "toggleColumnTabbed"
 
 [[hotkeys]]

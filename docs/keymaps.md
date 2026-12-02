@@ -213,7 +213,8 @@ Hotkeys come from the tracked `content/home/.config/omniwm/settings.toml` (`[[ho
 | `Ctrl+Opt+Shift+Home` / `End` | Move column to first / last |
 | `Ctrl+Opt+Shift+Page Up` / `Page Down` | Move column to the workspace above / below |
 | `Ctrl+Opt+G` | Focus next monitor |
-| `Ctrl+Opt+B` | Focus last monitor |
+| `Ctrl+Opt+B` | Focus previous monitor |
+| `Ctrl+Opt+T` | Focus last monitor (toggle) |
 
 ### Workspaces
 
@@ -226,14 +227,14 @@ Hold `Shift` as well to move the focused window to the workspace instead of swit
 | `Ctrl+Opt+Z/X/C` | Workspaces `Z/X/C` (built-in display) |
 | `Ctrl+Opt+1..5` | Workspaces `1..5` (Secondary display) |
 | `Ctrl+Opt+6..9`, `Ctrl+Opt+0` | Workspaces `6..9` and `10` (Tertiary display) |
-| `Ctrl+Opt+Tab` | Workspace back and forth |
+| `Ctrl+Opt+V` | Workspace back and forth |
 
 ### Layout and sizing
 
 | Key | Action |
 | --- | --- |
 | `Ctrl+Opt+/` | Toggle workspace layout |
-| `Ctrl+Opt+T` | Toggle column tabbed |
+| `Ctrl+Opt+Tab` | Toggle column tabbed |
 | `Ctrl+Opt+Return` | Toggle fullscreen |
 | `Ctrl+Opt+Shift+Space` | Toggle focused window floating |
 | `Ctrl+Opt+Shift+R` | Raise all floating windows |
