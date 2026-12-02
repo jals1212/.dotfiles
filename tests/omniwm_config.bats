@@ -44,7 +44,7 @@ _link_if() {
 
 @test "tracked settings.toml keeps macOS routing and the workspace roles" {
     grep -Fxq '[routing]' "${SETTINGS}"
-    grep -A1 -Fx '[routing]' "${SETTINGS}" | grep -Fxq 'mode = "macOS"'
+    sed -n '/^\[routing\]$/,/^$/p' "${SETTINGS}" | grep -Fxq 'mode = "macOS"'
     grep -Fxq 'type = "main"' "${SETTINGS}"
     grep -Fxq 'type = "secondary"' "${SETTINGS}"
     grep -Fxq 'type = "tertiary"' "${SETTINGS}"
@@ -72,8 +72,9 @@ assert s["statusBar"]["showWorkspaceName"] is True
 assert s["general"]["preventSleepEnabled"] is False
 assert s["hiddenBar"]["enabled"] is False
 assert s["workspaceBar"]["enabled"] is False
-assert "ranking" not in s.get("monitors", {})
-assert "arrangements" not in s.get("routing", {})' "${SETTINGS}"
+# OmniWM refuses the file when these keys are missing, so they stay, empty.
+assert s["monitors"]["ranking"] == []
+assert s["routing"]["arrangements"] == []' "${SETTINGS}"
     [ "${status}" -eq 0 ]
 }
 
