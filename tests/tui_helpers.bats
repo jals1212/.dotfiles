@@ -60,7 +60,9 @@ JSON
 }
 
 @test "log_success prints a card with the elapsed-time title and its lines" {
-    TUI_START_EPOCH="$(date +%s)"
+    # A fixed clock: a slow runner must not turn the 0s title into 1s.
+    date() { echo 1000; }
+    TUI_START_EPOCH=1000
     export TUI_START_EPOCH
 
     run log_success "Apply complete" "theme=kanagawa/dragon" "manifest=m.json"
