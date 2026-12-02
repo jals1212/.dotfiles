@@ -238,7 +238,8 @@ Hold `Shift` as well to move the focused window to the workspace instead of swit
 | `Ctrl+Opt+Return` | Toggle fullscreen |
 | `Ctrl+Opt+Shift+Space` | Toggle focused window floating |
 | `Ctrl+Opt+Shift+R` | Raise all floating windows |
-| `Ctrl+Opt+.` / `Ctrl+Opt+,` | Cycle size forward / backward |
+| `Ctrl+Opt+.` / `Ctrl+Opt+,` | Cycle column width forward / backward (⅓, ½, ⅔) |
+| `Ctrl+Opt+Shift+.` / `Ctrl+Opt+Shift+,` | Cycle window height forward / backward |
 | `Ctrl+Opt+U` / `Ctrl+Opt+I` | Shrink / grow container (U and I: base layer on the Corne) |
 | `Ctrl+Opt+Shift+U` / `Ctrl+Opt+Shift+I` | Shrink / grow window (secondary span) |
 | `Ctrl+Opt+F` | Expand container to the available space |

@@ -1063,11 +1063,11 @@ binding = "Unassigned"
 id = "cycleWindowPrimarySpanBackward"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Control+Option+Shift+Period"
 id = "cycleWindowSecondarySpanForward"
 
 [[hotkeys]]
-binding = "Unassigned"
+binding = "Control+Option+Shift+Comma"
 id = "cycleWindowSecondarySpanBackward"
 
 [[hotkeys]]
