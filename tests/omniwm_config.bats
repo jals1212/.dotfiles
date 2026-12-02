@@ -72,8 +72,9 @@ assert s["statusBar"]["showWorkspaceName"] is True
 assert s["general"]["preventSleepEnabled"] is False
 assert s["hiddenBar"]["enabled"] is False
 assert s["workspaceBar"]["enabled"] is False
-# OmniWM refuses the file when these keys are missing, so they stay, empty.
-assert s["monitors"]["ranking"] == []
+# OmniWM refuses the file without routing.arrangements, so it stays, empty;
+# a [monitors] table with only an empty ranking is reported as unrecognized.
+assert "monitors" not in s
 assert s["routing"]["arrangements"] == []' "${SETTINGS}"
     [ "${status}" -eq 0 ]
 }
