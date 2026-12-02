@@ -4,7 +4,7 @@ This document lists repo-owned keymaps. LazyVim and plugin defaults can add more
 
 ## Policy
 
-- OmniWM owns the global `Ctrl+Opt` namespace: every OmniWM hotkey is `Ctrl+Opt` (plus `Shift` for the "move" variants), except the two monitor-focus hotkeys, which are `Ctrl+Cmd`.
+- OmniWM owns the global `Ctrl+Opt` namespace: every OmniWM hotkey is `Ctrl+Opt` (plus `Shift` for the "move" variants).
 - The Corne sends the arrow keys for `Ctrl+Opt+H/J/K/L` (QMK key overrides, own fork), so `Ctrl+Opt+H/J/K/L` focuses left/down/up/right there.
 - Ghostty native tab shortcuts are unbound; pane/split shortcuts stay enabled.
 - Neovim disables `<A-j>` and `<A-k>` in insert/normal/visual modes to avoid accidental conflicts.
@@ -212,8 +212,8 @@ Hotkeys come from the tracked `content/home/.config/omniwm/settings.toml` (`[[ho
 | `Ctrl+Opt+Home` / `End` | Focus first / last column |
 | `Ctrl+Opt+Shift+Home` / `End` | Move column to first / last |
 | `Ctrl+Opt+Shift+Page Up` / `Page Down` | Move column to the workspace above / below |
-| `Ctrl+Cmd+Tab` | Focus next monitor |
-| `` Ctrl+Cmd+` `` | Focus last monitor |
+| `Ctrl+Opt+G` | Focus next monitor |
+| `Ctrl+Opt+V` | Focus last monitor |
 
 ### Workspaces
 

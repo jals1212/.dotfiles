@@ -129,3 +129,9 @@ assert s["routing"]["arrangements"] == []' "${SETTINGS}"
     [ "${status}" -eq 0 ]
     [ -z "${output}" ] || { echo "${output}"; return 1; }
 }
+
+@test "every assigned OmniWM hotkey is on Ctrl+Opt" {
+    # Keyboard bindings only; mouse modifiers live in their own keys.
+    run sh -c "grep -E '^binding = ' \"${SETTINGS}\" | grep -v -e '\"Unassigned\"' -e '^binding = \"Control+Option+'"
+    [ -z "${output}" ]
+}

@@ -854,7 +854,7 @@ binding = "Unassigned"
 id = "expelWindowFromColumn"
 
 [[hotkeys]]
-binding = "Control+Command+Tab"
+binding = "Control+Option+G"
 id = "focusMonitorNext"
 
 [[hotkeys]]
@@ -862,7 +862,7 @@ binding = "Unassigned"
 id = "focusMonitorPrevious"
 
 [[hotkeys]]
-binding = "Control+Command+Grave"
+binding = "Control+Option+V"
 id = "focusMonitorLast"
 
 [[hotkeys]]
