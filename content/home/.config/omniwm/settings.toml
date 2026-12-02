@@ -650,7 +650,7 @@ binding = "Unassigned"
 id = "moveToWorkspaceSlot.9"
 
 [[hotkeys]]
-binding = "Control+Option+V"
+binding = "Control+Option+Tab"
 id = "workspaceBackAndForth"
 
 [[hotkeys]]
@@ -930,7 +930,7 @@ binding = "Control+Option+Shift+End"
 id = "moveColumnToLast"
 
 [[hotkeys]]
-binding = "Control+Option+Tab"
+binding = "Control+Option+V"
 id = "toggleColumnTabbed"
 
 [[hotkeys]]

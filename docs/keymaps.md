@@ -227,14 +227,14 @@ Hold `Shift` as well to move the focused window to the workspace instead of swit
 | `Ctrl+Opt+Z/X/C` | Workspaces `Z/X/C` (built-in display) |
 | `Ctrl+Opt+1..5` | Workspaces `1..5` (Secondary display) |
 | `Ctrl+Opt+6..9`, `Ctrl+Opt+0` | Workspaces `6..9` and `10` (Tertiary display) |
-| `Ctrl+Opt+V` | Workspace back and forth |
+| `Ctrl+Opt+Tab` | Workspace back and forth |
 
 ### Layout and sizing
 
 | Key | Action |
 | --- | --- |
 | `Ctrl+Opt+/` | Toggle workspace layout |
-| `Ctrl+Opt+Tab` | Toggle column tabbed |
+| `Ctrl+Opt+V` | Toggle column tabbed |
 | `Ctrl+Opt+Return` | Toggle fullscreen |
 | `Ctrl+Opt+Shift+Space` | Toggle focused window floating |
 | `Ctrl+Opt+Shift+R` | Raise all floating windows |
