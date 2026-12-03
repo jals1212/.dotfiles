@@ -14,7 +14,8 @@
       "pane_gaps": "off",
       "sidebar_button": "rail",
       "space_marks": "color",
-      "helpers": "show"
+      "helpers": "show",
+      "sidebar_width": "300"
     }
   }
 }

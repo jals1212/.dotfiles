@@ -174,6 +174,70 @@
         }
       ]
     },
+    "sidebar_width": {
+      "kind": "choice",
+      "label": "Sidebar width",
+      "description": "Default width of the expanded sidebar. Right-click the sidebar button to reset to it.",
+      "default": "268",
+      "choices": [
+        {
+          "value": "220",
+          "label": "220"
+        },
+        {
+          "value": "248",
+          "label": "248"
+        },
+        {
+          "value": "268",
+          "label": "268"
+        },
+        {
+          "value": "300",
+          "label": "300"
+        },
+        {
+          "value": "340",
+          "label": "340"
+        },
+        {
+          "value": "400",
+          "label": "400"
+        }
+      ]
+    },
+    "sidebar_folded_width": {
+      "kind": "choice",
+      "label": "Folded width",
+      "description": "Width of the sidebar folded to a rail. Auto leaves room for the window buttons on macOS.",
+      "default": "auto",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "44",
+          "label": "44"
+        },
+        {
+          "value": "56",
+          "label": "56"
+        },
+        {
+          "value": "64",
+          "label": "64"
+        },
+        {
+          "value": "96",
+          "label": "96"
+        },
+        {
+          "value": "120",
+          "label": "120"
+        }
+      ]
+    },
     "space_marks": {
       "kind": "choice",
       "label": "Space marks",
@@ -237,7 +301,7 @@
           },
           "window_drag": true,
           "content": {
-            "mod": "sheet-side",
+            "mod": "jals1212-side",
             "props": {
               "part": "top"
             }
@@ -261,7 +325,7 @@
               },
               "min": 90,
               "content": {
-                "mod": "sheet-side",
+                "mod": "jals1212-side",
                 "props": {
                   "part": "spaces"
                 }
@@ -287,7 +351,7 @@
             "px": 32
           },
           "content": {
-            "mod": "sheet-side",
+            "mod": "jals1212-side",
             "props": {
               "part": "foot"
             }
