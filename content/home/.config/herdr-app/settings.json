@@ -8,5 +8,13 @@
   "minimum_contrast": 1,
   "font": "JetBrainsMono Nerd Font",
   "option_as_alt": "right",
-  "terminal_line_height": 1
+  "terminal_line_height": 1,
+  "layouts": {
+    "jals1212": {
+      "pane_gaps": "off",
+      "sidebar_button": "rail",
+      "space_marks": "color",
+      "helpers": "show"
+    }
+  }
 }
