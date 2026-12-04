@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
 # brew, curl or the network.
 
 REPO_ROOT_REAL="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
-ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium"
+ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium"
 HELPER="content/home/.config/dots/component-selected.sh"
 
 setup() {
@@ -64,6 +64,17 @@ _selected() {
     _record herdr-app
     _selected herdr-core
     [ "${status}" -eq 0 ]
+}
+
+@test "the predicate helper knows rex, independent of the Herdr ids" {
+    _record rex
+    _selected rex
+    [ "${status}" -eq 0 ]
+    _selected herdr-tui herdr-core herdr-app ghostty
+    [ "${status}" -eq 1 ]
+    _record herdr-app
+    _selected rex
+    [ "${status}" -eq 1 ]
 }
 
 @test "the predicate helper needs at least one id" {
@@ -349,7 +360,7 @@ _sysbin() {
         _n="${_f##*/}"
         # The component commands stay out, so the checks see them as missing
         # even on hosts that have them in /usr/bin (Ubuntu CI runners ship tmux).
-        case "${_n}" in tmux | gitmux | herdr | ghostty | nvim | fresh) continue ;; esac
+        case "${_n}" in tmux | gitmux | herdr | ghostty | nvim | fresh | tailscale) continue ;; esac
         [ -e "${_sb}/${_n}" ] || ln -s "${_f}" "${_sb}/${_n}"
     done
 }
@@ -444,6 +455,47 @@ _run_checks() {
     _lacks "not selected"
 }
 
+# _rex_doctor — check_rex with the Rex apps dir in the sandbox.
+_rex_doctor() {
+    REX_APPS="${SANDBOX}/Applications"
+    _sysbin
+    run env -i HOME="${HOME}" PATH="${SHIMS}:${SANDBOX}/sysbin" NO_COLOR=1 REPO_ROOT="${REPO_ROOT_REAL}" DOTS_REX_APPS_DIR="${REX_APPS}" \
+        sh -c ". '${REPO_ROOT_REAL}/src/lib/log.sh'; . '${REPO_ROOT_REAL}/src/lib/doctor.sh'; check_rex; echo \"rc=\$?\""
+}
+
+@test "doctor skips the Rex check when rex is not selected, and on Linux" {
+    printf '#!/bin/sh\necho Darwin\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _rex_doctor
+    _has "[SKIP] rex present: not selected"
+    _has "rc=0"
+    _record herdr-app ghostty
+    _rex_doctor
+    _has "[SKIP] rex present: not selected"
+
+    _record rex
+    printf '#!/bin/sh\necho Linux\n' > "${SHIMS}/uname"
+    _rex_doctor
+    _has "[SKIP] rex present: macOS only"
+    _has "rc=0"
+}
+
+@test "doctor passes the Rex check when Rex.app is installed and fails when it is missing" {
+    printf '#!/bin/sh\necho Darwin\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _record rex
+    _rex_doctor
+    _has "[FAIL] rex present: missing: ${REX_APPS}/Rex.app"
+    _has "rc=1"
+    mkdir -p "${REX_APPS}/Rex.app"
+    _rex_doctor
+    _has "[PASS] rex present"
+    _has "rc=0"
+}
+
+@test "doctor lists check_rex" {
+    run grep -Eq '^DOCTOR_CHECKS=.* check_rex ' "${REPO_ROOT_REAL}/src/lib/doctor.sh"
+    [ "${status}" -eq 0 ]
+}
+
 NVIM_CHECKS='check_nvim check_nvim_link check_nvim_theme_link'
 EDITOR_EXTRA_CHECKS='check_fresh check_vscodium_link'
 
@@ -495,6 +547,20 @@ EDITOR_EXTRA_CHECKS='check_fresh check_vscodium_link'
     for c in check_fresh check_vscodium_link; do
         grep -Eq "^DOCTOR_CHECKS=\".* ${c}( .*)?\"$" "${REPO_ROOT_REAL}/src/lib/doctor.sh"
     done
+}
+
+@test "doctor checks the tailscale command only when tailscale is selected, and registers it" {
+    printf '#!/bin/sh\necho Linux\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _run_checks "check_tailscale"
+    [ "${status}" -eq 0 ]
+    _has "[SKIP] tailscale present: not selected"
+    _lacks "[FAIL]"
+
+    _record tailscale
+    _run_checks "check_tailscale"
+    _has "[FAIL] tailscale present: command not found: tailscale"
+
+    grep -Eq '^DOCTOR_CHECKS=".* check_tailscale( .*)?"$' "${REPO_ROOT_REAL}/src/lib/doctor.sh"
 }
 
 @test "doctor still reports a passing tmux check when tmux is selected and installed" {

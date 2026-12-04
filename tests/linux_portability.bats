@@ -370,3 +370,26 @@ _doctor_os() {
     [ "${status}" -eq 1 ]
     [ ! -e "${root}/content/home/.config/remote-agents" ]
 }
+
+# --- Rex is a macOS-only component ---------------------------------------------
+
+@test "the Rex installer does nothing on Linux, even with rex selected" {
+    mkdir -p "${HOME}/.config/zsh"
+    printf 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-rex}"\n' > "${HOME}/.config/zsh/local.zsh"
+    _uname Linux
+    _shim curl 'echo "curl called" >> "${HOME}/calls"; exit 1'
+    run env -i HOME="${HOME}" PATH="${SHIMS}:/usr/bin:/bin" DOTS_REX_APPS_DIR="${SANDBOX}/Applications" \
+        sh "${REPO_ROOT_REAL}/content/home/.config/dots/rex-install.sh"
+    [ "${status}" -eq 0 ]
+    [ "${output}" = "" ]
+    [ ! -e "${HOME}/calls" ]
+}
+
+@test "doctor skips the rex check on Linux" {
+    _uname Linux
+    _doctor 'check_rex; echo "rc=$?"'
+    [ "${status}" -eq 0 ]
+    _has "[SKIP] rex present"
+    _lacks "[FAIL]"
+    _has "rc=0"
+}

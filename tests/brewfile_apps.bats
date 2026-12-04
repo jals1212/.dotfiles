@@ -9,7 +9,7 @@ bats_require_minimum_version 1.5.0
 
 REPO_ROOT_REAL="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
 BREWFILE="${REPO_ROOT_REAL}/config/Brewfile"
-ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium"
+ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium"
 
 setup() {
     SANDBOX="$(mktemp -d)"
@@ -30,7 +30,7 @@ _record() {
 # --- Brewfile ---------------------------------------------------------------
 
 @test "the Brewfile declares no terminal component or editor unconditionally" {
-    run grep -Eq '^(brew "(tmux|gitmux|herdr|neovim|luarocks|fresh-editor|duti)"|cask "(herdr-app|ghostty|vscodium)")( #.*)?$' "${BREWFILE}"
+    run grep -Eq '^(brew "(tmux|gitmux|herdr|neovim|luarocks|fresh-editor|tailscale|duti)"|cask "(herdr-app|ghostty|vscodium)")( #.*)?$' "${BREWFILE}"
     [ "${status}" -ne 0 ]
 }
 
@@ -49,6 +49,7 @@ _record() {
     grep -Eq '^cask "vscodium" if OS\.mac\? && dots_components\.include\?\("vscodium"\)' "${BREWFILE}"
     grep -Eq '^brew "duti" if OS\.mac\? && dots_components\.include\?\("vscodium"\)' "${BREWFILE}"
     grep -Eq '^brew "fresh-editor" if dots_components\.include\?\("fresh"\)' "${BREWFILE}"
+    grep -Eq '^brew "tailscale" if dots_components\.include\?\("tailscale"\)' "${BREWFILE}"
     # neovim and luarocks come together, under the nvim id.
     grep -Eq '^if dots_components\.include\?\("nvim"\)' "${BREWFILE}"
     # tmux and gitmux come together, under the tmux id.
@@ -61,7 +62,7 @@ _record() {
 _bundle() {
     env HOME="${HOME}" HOMEBREW_NO_AUTO_UPDATE=1 \
         brew bundle list "--$1" --file="${BREWFILE}" |
-        grep -E '^(tmux|gitmux|herdr|herdr-app|ghostty|neovim|luarocks|fresh-editor|duti|vscodium)$' | sort | tr '\n' ' '
+        grep -E '^(tmux|gitmux|herdr|herdr-app|ghostty|neovim|luarocks|fresh-editor|tailscale|duti|vscodium)$' | sort | tr '\n' ' '
 }
 
 _needs_brew() {
@@ -111,6 +112,10 @@ _needs_brew() {
     [ "$(_bundle formula)" = "fresh-editor " ]
     [ "$(_bundle cask)" = "" ]
 
+    _record tailscale
+    [ "$(_bundle formula)" = "tailscale " ]
+    [ "$(_bundle cask)" = "" ]
+
     _record vscodium
     [ "$(_bundle formula)" = "duti " ]
     [ "$(_bundle cask)" = "vscodium " ]
@@ -123,7 +128,7 @@ _needs_brew() {
 @test "Brewfile with every component declares what it declared before the picker" {
     _needs_brew
     _record ${ALL_COMPONENTS}
-    [ "$(_bundle formula)" = "duti fresh-editor gitmux herdr luarocks neovim tmux " ]
+    [ "$(_bundle formula)" = "duti fresh-editor gitmux herdr luarocks neovim tailscale tmux " ]
     [ "$(_bundle cask)" = "ghostty herdr-app vscodium " ]
 }
 
