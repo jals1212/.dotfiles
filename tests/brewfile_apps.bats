@@ -9,7 +9,7 @@ bats_require_minimum_version 1.5.0
 
 REPO_ROOT_REAL="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
 BREWFILE="${REPO_ROOT_REAL}/config/Brewfile"
-ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium"
+ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium"
 
 setup() {
     SANDBOX="$(mktemp -d)"

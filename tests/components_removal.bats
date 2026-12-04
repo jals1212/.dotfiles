@@ -626,3 +626,104 @@ brew uninstall duti" ]
     _has "--yes"
     _has "uninstall"
 }
+
+# ── Rex (macOS app) ──────────────────────────────────────────────────────────
+# The apps dir is the sandbox's (DOTS_REX_APPS_DIR, default /Applications); the
+# guard still accepts only <apps dir>/Rex.app.
+
+_rex_app() {
+    export DOTS_REX_APPS_DIR="${SANDBOX}/Applications"
+    mkdir -p "${DOTS_REX_APPS_DIR}/Rex.app/Contents/MacOS"
+    printf 'rex\n' > "${DOTS_REX_APPS_DIR}/Rex.app/Contents/MacOS/Rex"
+}
+
+@test "rex unchecked on macOS removes Rex.app, lists it first, and touches nothing else" {
+    _record rex herdr-app
+    _rex_app
+    mkdir -p "${HOME}/Library/Application Support/com.superlogical.rex"
+    BREW_INSTALLED="herdr-app" run sh "${CMD}" --yes herdr-app
+    [ "${status}" -eq 0 ]
+    _has "rex"
+    _has "remove app ${DOTS_REX_APPS_DIR}/Rex.app"
+    [ ! -e "${DOTS_REX_APPS_DIR}/Rex.app" ]
+    [ -d "${HOME}/Library/Application Support/com.superlogical.rex" ]
+    [ -z "$(_brew_calls)" ]
+    grep -Fqx 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-herdr-core herdr-app}"' "${LOCAL_ZSH}"
+}
+
+@test "rex unchecked with no Rex.app installed plans nothing and removes nothing" {
+    _record rex
+    export DOTS_REX_APPS_DIR="${SANDBOX}/Applications"
+    mkdir -p "${DOTS_REX_APPS_DIR}"
+    run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    _lacks "Unchecking uninstalls"
+    _lacks "remove app"
+}
+
+@test "rex stays installed when it is not unchecked" {
+    _record rex tmux
+    _rex_app
+    BREW_INSTALLED="tmux" run sh "${CMD}" --yes rex
+    [ "${status}" -eq 0 ]
+    [ -d "${DOTS_REX_APPS_DIR}/Rex.app" ]
+}
+
+@test "a running Rex is never removed on uncheck: skipped with a warning, the rest still runs, not a failure" {
+    _record rex tmux
+    _rex_app
+    BREW_INSTALLED="tmux gitmux" FAKE_RUNNING=1 run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    grep -Fqx "pgrep -f ${DOTS_REX_APPS_DIR}/Rex.app/Contents/MacOS/" "${TOOL_LOG}"
+    [ -f "${DOTS_REX_APPS_DIR}/Rex.app/Contents/MacOS/Rex" ]
+    _has "Rex is running; quit it first"
+    _has "${DOTS_REX_APPS_DIR}/Rex.app"
+    [ "$(_brew_calls)" = "brew uninstall tmux gitmux" ]
+    grep -Fqx 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-none}"' "${LOCAL_ZSH}"
+}
+
+@test "once Rex is closed the app is removed (the running check is per run)" {
+    _record rex
+    _rex_app
+    FAKE_RUNNING=0 run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    [ ! -e "${DOTS_REX_APPS_DIR}/Rex.app" ]
+}
+
+@test "unchecking something else never asks whether Rex runs" {
+    _record rex tmux
+    _rex_app
+    BREW_INSTALLED="tmux gitmux" FAKE_RUNNING=1 run sh "${CMD}" --yes rex
+    [ "${status}" -eq 0 ]
+    run grep -q '^pgrep' "${TOOL_LOG}"
+    [ "${status}" -ne 0 ]
+}
+
+@test "on Linux unchecking rex plans and removes nothing" {
+    _record rex
+    _rex_app
+    FAKE_UNAME=Linux run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    _lacks "remove app"
+    [ -d "${DOTS_REX_APPS_DIR}/Rex.app" ]
+}
+
+@test "the app removal guard accepts only the Herdr app and <apps dir>/Rex.app" {
+    . "${REPO_ROOT_REAL}/src/lib/paths.sh"
+    REPO_ROOT="${REPO_ROOT_REAL}"
+    . "${REPO_ROOT_REAL}/src/lib/log.sh"
+    . "${REPO_ROOT_REAL}/src/lib/theme.sh"
+    . "${REPO_ROOT_REAL}/src/lib/detect.sh"
+    . "${REPO_ROOT_REAL}/src/lib/dotbot.sh"
+    . "${REPO_ROOT_REAL}/src/lib/components.sh"
+    unset DOTS_REX_APPS_DIR
+    for p in "${SANDBOX}/elsewhere/Rex.app" "/Applications/Other.app" "/Applications/Rex.app/Contents" "${HOME}/Applications/Rex.app"; do
+        mkdir -p "${SANDBOX}/elsewhere/Rex.app"
+        run _components_rm app "${p}"
+        [ "${status}" -ne 0 ]
+    done
+    [ -d "${SANDBOX}/elsewhere/Rex.app" ]
+    DOTS_REX_APPS_DIR="${SANDBOX}/elsewhere" run _components_rm app "${SANDBOX}/elsewhere/Rex.app"
+    [ "${status}" -eq 0 ]
+    [ ! -e "${SANDBOX}/elsewhere/Rex.app" ]
+}

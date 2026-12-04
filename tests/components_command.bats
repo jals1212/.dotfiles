@@ -118,7 +118,7 @@ _tty_components() {
 @test "unknown component exits 1, names the supported ids and records nothing" {
     run sh "${CMD}" vim
     [ "${status}" -eq 1 ]
-    _has "Unknown component 'vim'. Supported: tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium"
+    _has "Unknown component 'vim'. Supported: tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium"
     [ ! -e "${LOCAL_ZSH}" ]
 }
 
@@ -151,7 +151,7 @@ _tty_components() {
 @test "--help lists every component, the storage and the non-interactive forms" {
     run sh "${CMD}" --help
     [ "${status}" -eq 0 ]
-    for id in tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium; do
+    for id in tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium; do
         _has "${id}"
     done
     _has "DOTS_COMPONENTS"
@@ -175,6 +175,34 @@ _tty_components() {
     [ "${status}" -eq 0 ]
     run sh "${CMD}" --current
     [ "${output}" = "tmux ghostty nvim fresh vscodium" ]
+}
+
+@test "rex is independent of the Herdr ids: any combination, recorded in the fixed order" {
+    run sh "${CMD}" rex
+    [ "${status}" -eq 0 ]
+    run sh "${CMD}" --current
+    [ "${output}" = "rex" ]
+
+    run sh "${CMD}" rex herdr-app
+    [ "${status}" -eq 0 ]
+    grep -Fqx 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-herdr-core herdr-app rex}"' "${LOCAL_ZSH}"
+
+    run sh "${CMD}" --yes ghostty rex herdr-tui
+    run sh "${CMD}" --current
+    [ "${output}" = "herdr-tui ghostty rex" ]
+}
+
+@test "rex has a checklist label and --help describes it and its removal" {
+    . "${REPO_ROOT_REAL}/src/lib/paths.sh"
+    REPO_ROOT="${REPO_ROOT_REAL}"
+    . "${REPO_ROOT_REAL}/src/lib/log.sh"
+    . "${REPO_ROOT_REAL}/src/lib/theme.sh"
+    . "${REPO_ROOT_REAL}/src/lib/components.sh"
+    [ "$(component_label rex)" = "Rex (macOS app, official DMG)" ]
+    run sh "${CMD}" --help
+    _has "rex         : Rex terminal multiplexer (macOS app, official DMG"
+    _has "/Applications/Rex.app"
+    _has "A running Rex is never removed"
 }
 
 @test "a recorded selection without editor ids is left as it is and selecting an editor never selects another" {
@@ -201,7 +229,7 @@ _tty_components() {
     . "${REPO_ROOT_REAL}/src/lib/log.sh"
     . "${REPO_ROOT_REAL}/src/lib/theme.sh"
     . "${REPO_ROOT_REAL}/src/lib/components.sh"
-    [ "${COMPONENT_IDS}" = "tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium" ]
+    [ "${COMPONENT_IDS}" = "tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium" ]
     [ "$(component_label nvim)" = "Neovim (+ luarocks)" ]
     [ "$(component_label fresh)" = "Fresh editor (brew fresh-editor)" ]
     [ "$(component_label vscodium)" = "VSCodium (macOS cask, default GUI editor)" ]

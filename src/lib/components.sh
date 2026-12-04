@@ -9,9 +9,10 @@
 # recorded as `none`, so "chose nothing" differs from "never recorded" (no
 # DOTS_COMPONENTS line). The repo itself never changes when choosing.
 
-# nvim, fresh and vscodium are the editors: independent of each other and of the
-# terminal components, and never selected by default.
-COMPONENT_IDS="tmux herdr-tui herdr-core herdr-app ghostty nvim fresh vscodium"
+# rex is the Rex macOS app (official DMG): independent of the Herdr ids, which
+# stay as options. nvim, fresh and vscodium are the editors: independent of each
+# other and of the terminal components, and never selected by default.
+COMPONENT_IDS="tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium"
 COMPONENT_NONE="none"
 # "a>b" rules, newline-separated: selecting a also selects b. The Herdr app
 # installer brings the core, so the core is never installed on its own then.
@@ -25,6 +26,7 @@ component_label() {
         herdr-core) printf 'Herdr core (official installer)\n' ;;
         herdr-app)  printf 'Herdr app (desktop, brings the core)\n' ;;
         ghostty)    printf 'Ghostty (macOS cask)\n' ;;
+        rex)        printf 'Rex (macOS app, official DMG)\n' ;;
         nvim)       printf 'Neovim (+ luarocks)\n' ;;
         fresh)      printf 'Fresh editor (brew fresh-editor)\n' ;;
         vscodium)   printf 'VSCodium (macOS cask, default GUI editor)\n' ;;
@@ -120,12 +122,25 @@ components_apply() {
 # nothing outside the component's own paths is ever in it. Every removal is
 # guarded: no path is built from an empty variable, symlinks are removed only
 # when they point into this repo, and recursive removal is limited to the
-# Herdr app directory.
+# Herdr app directory and the Rex app.
 # Requires lib/detect.sh and lib/dotbot.sh (dotbot_managed_links,
 # dotbot_filter_repo_owned_links).
 # ---------------------------------------------------------------------------
 
 COMPONENT_TAB="$(printf '\t')"
+
+# components_rex_app_path — print where Rex.app lives: /Applications/Rex.app,
+# or <DOTS_REX_APPS_DIR>/Rex.app when that variable is set (tests use a sandbox).
+components_rex_app_path() {
+    printf '%s/Rex.app\n' "${DOTS_REX_APPS_DIR:-/Applications}"
+}
+
+# components_rex_running — succeed when Rex is running from its app bundle.
+# Without pgrep nothing is known to run.
+components_rex_running() {
+    command -v pgrep >/dev/null 2>&1 || return 1
+    pgrep -f "$(components_rex_app_path)/Contents/MacOS/" >/dev/null 2>&1
+}
 
 # components_removed <old ids> <new ids> — print the ids (normalized, fixed
 # order) in <old> that are not in <new>. Nothing when <old> is empty.
@@ -263,6 +278,15 @@ components_removal_plan() {
                 fi
                 _components_plan_links ghostty "${_crp_home}/.config/ghostty/"
                 ;;
+            rex)
+                # The app only: Rex's own data (~/Library/Application Support) stays.
+                if [ "${_crp_os}" = macos ]; then
+                    _crp_rex="$(components_rex_app_path)"
+                    if [ -d "${_crp_rex}" ] || [ -L "${_crp_rex}" ]; then
+                        _components_plan_add rex app "${_crp_rex}"
+                    fi
+                fi
+                ;;
             nvim)
                 for _crp_p in neovim luarocks; do
                     if _components_brew_has formula "${_crp_p}"; then
@@ -362,8 +386,8 @@ _components_rm() {
             fi
             ;;
         app)
-            if [ "$2" != "${HOME:?}/Applications/Herdr.app" ]; then
-                log_warn "Refusing to remove '$2' (not the official Herdr app)"
+            if [ "$2" != "${HOME:?}/Applications/Herdr.app" ] && [ "$2" != "$(components_rex_app_path)" ]; then
+                log_warn "Refusing to remove '$2' (not the official Herdr or Rex app)"
                 return 1
             fi
             if [ -L "$2" ]; then
@@ -415,13 +439,14 @@ _components_official_app_path() {
 
 # components_remove <plan> <id>... — carry out the plan, component by component.
 # A failing step warns and the rest still runs; the status is non-zero when any
-# step failed. A running official Herdr app (L14) is never removed: its paths
-# are skipped with a warning to quit it first, and that is not a failure.
+# step failed. A running official Herdr app (L14) or Rex is never removed: its
+# paths are skipped with a warning to quit it first, and that is not a failure.
 components_remove() {
     _cm_plan="$1"
     shift
     _cm_fail=0
     _cm_running=""
+    _cm_rex_running=""
     for _cm_id in "$@"; do
         _cm_formulas=""
         while IFS="${COMPONENT_TAB}" read -r _cm_c _cm_k _cm_v; do
@@ -437,6 +462,16 @@ components_remove() {
                     fi
                     ;;
                 link | file | dir | app)
+                    if [ "${_cm_id}" = rex ] && [ "${_cm_k}" = app ]; then
+                        # asked once; a running Rex is kept, which is not a failure
+                        if [ -z "${_cm_rex_running}" ]; then
+                            if components_rex_running; then _cm_rex_running=1; else _cm_rex_running=0; fi
+                        fi
+                        if [ "${_cm_rex_running}" -eq 1 ]; then
+                            log_warn "Rex is running; quit it first. Kept ${_cm_v} (delete it by hand once it is closed)."
+                            continue
+                        fi
+                    fi
                     if _components_official_app_path "${_cm_v}"; then
                         # asked once, and only when an official app path is in the plan
                         if [ -z "${_cm_running}" ]; then
@@ -606,6 +641,20 @@ _components_install_herdr() {
     }
 }
 
+# _components_install_rex — Rex.app from its official DMG, through the script
+# that config/install.conf.yaml also runs (same conditions, same appcast).
+_components_install_rex() {
+    _cir_script="${REPO_ROOT:?components install: REPO_ROOT required}/content/home/.config/dots/rex-install.sh"
+    if [ ! -f "${_cir_script}" ]; then
+        log_warn "${_cir_script} is missing; the Rex installer did not run"
+        return 1
+    fi
+    sh "${_cir_script}" || {
+        log_warn "the Rex installer failed"
+        return 1
+    }
+}
+
 # components_install_links <id>... — make only the config links of these
 # components, declared in config/install.conf.yaml (tmux, Herdr, Ghostty, the
 # nvim config, the duti file and the VSCodium Quick Action) plus the Ghostty
@@ -736,6 +785,11 @@ components_install() {
             ghostty)
                 if [ "${_cin_os}" = macos ]; then
                     _components_install_brew cask ghostty || _cin_fail=1
+                fi
+                ;;
+            rex)
+                if [ "${_cin_os}" = macos ]; then
+                    _components_install_rex || _cin_fail=1
                 fi
                 ;;
             nvim)

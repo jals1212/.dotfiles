@@ -248,6 +248,23 @@
     stdout: true
     stderr: true
 
+# ── Rex installer ──────────────────────────────────────────────────────────────
+# Rex (macOS app, com.superlogical.rex) has no Homebrew cask: it installs from its
+# official DMG, named by the Sparkle appcast at blob.superlogical.com (no version
+# pin). The conditions and the download live in one script, also used by
+# `./dots components` for its targeted install, so they cannot drift:
+# content/home/.config/dots/rex-install.sh. It runs on macOS only, when `rex` is
+# selected and /Applications/Rex.app is absent, checks the app's signature and
+# bundle id, and only warns on failure (`|| true`), so an offline run still
+# finishes. Rex.app brings its own `rex` CLI, and no Rex config is linked.
+- shell:
+  - description: Install Rex (macOS, official DMG)
+    command: |
+      sh content/home/.config/dots/rex-install.sh || true
+    quiet: true
+    stdout: true
+    stderr: true
+
 # ── Mise ───────────────────────────────────────────────────────────────────────
 # dotbot-mise plugin: runs `mise install`.
 # The plugin ignores YAML data; empty list satisfies the key.
