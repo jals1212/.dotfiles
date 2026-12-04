@@ -365,6 +365,8 @@ _doctor_os() {
     run grep -rniE 'mosh|moshi|easy pair|remote-agents' "${root}/config" "${root}/content/home/.config/zsh" "${root}/docs"
     # 1 = searched and found nothing (2 would be a missing root, not a pass)
     [ "${status}" -eq 1 ]
-    ! grep -Fxq 'brew "tailscale"' "${root}/config/Brewfile"
+    # run + status: a bare `! grep` mid-test can never fail it (errexit ignores `!`)
+    run grep -Fxq 'brew "tailscale"' "${root}/config/Brewfile"
+    [ "${status}" -eq 1 ]
     [ ! -e "${root}/content/home/.config/remote-agents" ]
 }
