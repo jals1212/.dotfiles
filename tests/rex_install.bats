@@ -179,7 +179,9 @@ _clean() {
     grep -Eq "^curl .*--connect-timeout 10 --max-time [0-9]+ .*-o ${TMPD}/.*${DMG_URL}\$" "${TOOL_LOG}"
     _not_called "Rex-0.9.dmg"
     grep -Eq "^hdiutil attach .*-nobrowse .*-readonly .*-mountpoint ${TMPD}/[^ ]*/mnt " "${TOOL_LOG}"
-    grep -Eq "^codesign --verify --deep --strict ${TMPD}/[^ ]*/mnt/Rex\.app\$" "${TOOL_LOG}"
+    # signature pinned to the vendor: Apple-anchored, Rex's identifier, Superlogical's Team ID
+    grep -Fq 'codesign --verify --deep --strict -R=anchor apple generic and identifier "com.superlogical.rex" and certificate leaf[subject.OU] = "AG92C3PT77" ' "${TOOL_LOG}"
+    grep -Eq "^codesign --verify .* ${TMPD}/[^ ]*/mnt/Rex\.app\$" "${TOOL_LOG}"
     grep -Eq "^defaults read ${TMPD}/[^ ]*/mnt/Rex\.app/Contents/Info CFBundleIdentifier\$" "${TOOL_LOG}"
     grep -Eq "^ditto ${TMPD}/[^ ]*/mnt/Rex\.app ${APPS}/" "${TOOL_LOG}"
     grep -Eq "^hdiutil detach ${TMPD}/[^ ]*/mnt" "${TOOL_LOG}"

@@ -9,7 +9,8 @@
 # for tests). It reads the Sparkle appcast (DOTS_REX_APPCAST_URL overrides the
 # official one), takes the first .dmg enclosure (it must live on
 # https://blob.superlogical.com/), downloads it to a scratch directory, mounts
-# it read-only, requires a valid code signature and the bundle id
+# it read-only, requires a code signature from Superlogical's Developer ID
+# (Team ID AG92C3PT77) and the bundle id
 # com.superlogical.rex, and copies Rex.app over. The image is always detached
 # and the scratch directory removed. Rex.app brings its own `rex` CLI; it is not
 # managed here. Unpinned: it installs whatever the stable appcast lists.
@@ -75,7 +76,12 @@ _ri_install() {
 
     _ri_src="${_ri_mnt}/Rex.app"
     [ -d "${_ri_src}" ] || return 1
-    codesign --verify --deep --strict "${_ri_src}" || return 1
+    # Pinned to the vendor, not just any valid signature: Apple-anchored
+    # (Developer ID), Rex's identifier and Superlogical's Team ID. curl sets no
+    # quarantine flag, so Gatekeeper would never check this copy on launch.
+    codesign --verify --deep --strict \
+        -R='anchor apple generic and identifier "com.superlogical.rex" and certificate leaf[subject.OU] = "AG92C3PT77"' \
+        "${_ri_src}" || return 1
     _ri_id="$(defaults read "${_ri_src}/Contents/Info" CFBundleIdentifier)" || return 1
     [ "${_ri_id}" = com.superlogical.rex ] || return 1
 
