@@ -550,6 +550,13 @@ _official_app() {
     _has "remove symlink ${HOME}/.config/nvim/init.lua"
 }
 
+@test "tailscale unchecked uninstalls the tailscale formula only" {
+    _record tailscale fresh
+    BREW_INSTALLED="tailscale fresh-editor" run sh "${CMD}" --yes fresh
+    [ "${status}" -eq 0 ]
+    [ "$(_brew_calls)" = "brew uninstall tailscale" ]
+}
+
 @test "fresh unchecked uninstalls the fresh-editor formula only" {
     _record fresh
     BREW_INSTALLED="fresh-editor neovim" run sh "${CMD}" --yes none

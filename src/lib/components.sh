@@ -10,9 +10,10 @@
 # DOTS_COMPONENTS line). The repo itself never changes when choosing.
 
 # rex is the Rex macOS app (official DMG): independent of the Herdr ids, which
-# stay as options. nvim, fresh and vscodium are the editors: independent of each
+# stay as options. tailscale is the Tailscale brew formula (macOS and Linux).
+# nvim, fresh and vscodium are the editors: independent of each
 # other and of the terminal components, and never selected by default.
-COMPONENT_IDS="tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium"
+COMPONENT_IDS="tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium"
 COMPONENT_NONE="none"
 # "a>b" rules, newline-separated: selecting a also selects b. The Herdr app
 # installer brings the core, so the core is never installed on its own then.
@@ -27,6 +28,7 @@ component_label() {
         herdr-app)  printf 'Herdr app (desktop, brings the core)\n' ;;
         ghostty)    printf 'Ghostty (macOS cask)\n' ;;
         rex)        printf 'Rex (macOS app, official DMG)\n' ;;
+        tailscale)  printf 'Tailscale (brew formula)\n' ;;
         nvim)       printf 'Neovim (+ luarocks)\n' ;;
         fresh)      printf 'Fresh editor (brew fresh-editor)\n' ;;
         vscodium)   printf 'VSCodium (macOS cask, default GUI editor)\n' ;;
@@ -294,6 +296,11 @@ components_removal_plan() {
                     fi
                 done
                 _components_plan_links nvim "${_crp_home}/.config/nvim/"
+                ;;
+            tailscale)
+                if _components_brew_has formula tailscale; then
+                    _components_plan_add tailscale formula tailscale
+                fi
                 ;;
             fresh)
                 if _components_brew_has formula fresh-editor; then
@@ -795,6 +802,9 @@ components_install() {
             nvim)
                 _components_install_brew formula neovim || _cin_fail=1
                 _components_install_brew formula luarocks || _cin_fail=1
+                ;;
+            tailscale)
+                _components_install_brew formula tailscale || _cin_fail=1
                 ;;
             fresh)
                 _components_install_brew formula fresh-editor || _cin_fail=1

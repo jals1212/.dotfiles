@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
 # brew, curl or the network.
 
 REPO_ROOT_REAL="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
-ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium"
+ALL_COMPONENTS="tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium"
 HELPER="content/home/.config/dots/component-selected.sh"
 
 setup() {
@@ -360,7 +360,7 @@ _sysbin() {
         _n="${_f##*/}"
         # The component commands stay out, so the checks see them as missing
         # even on hosts that have them in /usr/bin (Ubuntu CI runners ship tmux).
-        case "${_n}" in tmux | gitmux | herdr | ghostty | nvim | fresh) continue ;; esac
+        case "${_n}" in tmux | gitmux | herdr | ghostty | nvim | fresh | tailscale) continue ;; esac
         [ -e "${_sb}/${_n}" ] || ln -s "${_f}" "${_sb}/${_n}"
     done
 }
@@ -547,6 +547,20 @@ EDITOR_EXTRA_CHECKS='check_fresh check_vscodium_link'
     for c in check_fresh check_vscodium_link; do
         grep -Eq "^DOCTOR_CHECKS=\".* ${c}( .*)?\"$" "${REPO_ROOT_REAL}/src/lib/doctor.sh"
     done
+}
+
+@test "doctor checks the tailscale command only when tailscale is selected, and registers it" {
+    printf '#!/bin/sh\necho Linux\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _run_checks "check_tailscale"
+    [ "${status}" -eq 0 ]
+    _has "[SKIP] tailscale present: not selected"
+    _lacks "[FAIL]"
+
+    _record tailscale
+    _run_checks "check_tailscale"
+    _has "[FAIL] tailscale present: command not found: tailscale"
+
+    grep -Eq '^DOCTOR_CHECKS=".* check_tailscale( .*)?"$' "${REPO_ROOT_REAL}/src/lib/doctor.sh"
 }
 
 @test "doctor still reports a passing tmux check when tmux is selected and installed" {

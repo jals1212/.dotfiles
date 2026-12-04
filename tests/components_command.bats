@@ -118,7 +118,7 @@ _tty_components() {
 @test "unknown component exits 1, names the supported ids and records nothing" {
     run sh "${CMD}" vim
     [ "${status}" -eq 1 ]
-    _has "Unknown component 'vim'. Supported: tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium"
+    _has "Unknown component 'vim'. Supported: tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium"
     [ ! -e "${LOCAL_ZSH}" ]
 }
 
@@ -151,7 +151,7 @@ _tty_components() {
 @test "--help lists every component, the storage and the non-interactive forms" {
     run sh "${CMD}" --help
     [ "${status}" -eq 0 ]
-    for id in tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium; do
+    for id in tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium; do
         _has "${id}"
     done
     _has "DOTS_COMPONENTS"
@@ -229,9 +229,10 @@ _tty_components() {
     . "${REPO_ROOT_REAL}/src/lib/log.sh"
     . "${REPO_ROOT_REAL}/src/lib/theme.sh"
     . "${REPO_ROOT_REAL}/src/lib/components.sh"
-    [ "${COMPONENT_IDS}" = "tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium" ]
+    [ "${COMPONENT_IDS}" = "tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium" ]
     [ "$(component_label nvim)" = "Neovim (+ luarocks)" ]
     [ "$(component_label fresh)" = "Fresh editor (brew fresh-editor)" ]
+    [ "$(component_label tailscale)" = "Tailscale (brew formula)" ]
     [ "$(component_label vscodium)" = "VSCodium (macOS cask, default GUI editor)" ]
 }
 

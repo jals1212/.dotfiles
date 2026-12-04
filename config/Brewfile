@@ -14,7 +14,7 @@ tap "open-pencil/tap", trusted: { casks: ["open-pencil"] } if OS.mac?
 # Read from ~/.config/zsh/local.zsh, not from the environment: brew strips
 # non-HOMEBREW_ variables. DOTS_COMPONENTS (./dots components) lists the terminal
 # components and editors to install: tmux, herdr-tui, herdr-core, herdr-app,
-# ghostty, rex, nvim, fresh, vscodium. rex has no Brewfile entry: Rex.app comes
+# ghostty, rex, tailscale, nvim, fresh, vscodium. rex has no Brewfile entry: Rex.app comes
 # from its official DMG (content/home/.config/dots/rex-install.sh). A selection
 # that was never recorded, or `none`, installs none of them.
 dots_local_zsh = File.join(Dir.home, ".config/zsh/local.zsh")
@@ -45,6 +45,7 @@ end
 brew "herdr" if dots_components.include?("herdr-tui") # Herdr TUI
 cask "herdr-app" if OS.mac? && dots_components.include?("herdr-app") # Herdr desktop app (Apple silicon); separate from the TUI, agents not shared
 cask "ghostty" if OS.mac? && dots_components.include?("ghostty")
+brew "tailscale" if dots_components.include?("tailscale") # Tailscale (remote access)
 
 # ── Editors (chosen with ./dots components; independent of each other) ─
 if dots_components.include?("nvim")

@@ -312,6 +312,15 @@ brew install luarocks" ]
     _points_into_repo .config/nvim/init.lua
 }
 
+@test "--yes with tailscale installs the tailscale formula and links nothing" {
+    run sh "${CMD}" --yes tailscale
+    [ "${status}" -eq 0 ]
+    [ "$(_log)" = "brew list --formula tailscale
+brew install tailscale" ]
+    _recorded_is tailscale
+    _nothing_else
+}
+
 @test "--yes with fresh installs the fresh-editor formula and links nothing" {
     run sh "${CMD}" --yes fresh
     [ "${status}" -eq 0 ]
@@ -539,7 +548,7 @@ REX_URL="https://blob.superlogical.com/public/rex-app/stable/appcast.xml"
     # the curl stub serves no enclosure, so the installer warns and fails
     [ "${status}" -ne 0 ]
     _has "the Rex installer failed"
-    [ "$(_log)" = "curl -fsSL --connect-timeout 10 --max-time 60 --proto =https ${REX_URL}" ]
+    [ "$(_log)" = "curl -fsSL --connect-timeout 10 --max-time 60 --proto =https --proto-redir =https ${REX_URL}" ]
     [ ! -e "${DOTS_REX_APPS_DIR}/Rex.app" ]
     [ ! -e "${HOME}/.config/rex" ]
     _recorded_is rex

@@ -103,7 +103,7 @@ _lacks() { case "${output}" in *"$1"*) echo "unexpected: $1"; return 1 ;; esac; 
 
 @test "doctor accepts whitelisted DOTS_COMPONENTS ids and none, and rejects any other" {
     mkdir -p "${HOME}/.config/zsh"
-    printf 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-tmux herdr-tui herdr-core herdr-app ghostty rex nvim fresh vscodium}"\n' > "${HOME}/.config/zsh/local.zsh"
+    printf 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium}"\n' > "${HOME}/.config/zsh/local.zsh"
     run sh "${REPO}/dots" doctor
     [ "${status}" -eq 0 ]
     _has "[PASS] machine-local zsh state"
