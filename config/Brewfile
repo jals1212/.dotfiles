@@ -14,8 +14,9 @@ tap "open-pencil/tap", trusted: { casks: ["open-pencil"] } if OS.mac?
 # Read from ~/.config/zsh/local.zsh, not from the environment: brew strips
 # non-HOMEBREW_ variables. DOTS_COMPONENTS (./dots components) lists the terminal
 # components and editors to install: tmux, herdr-tui, herdr-core, herdr-app,
-# ghostty, nvim, fresh, vscodium. A selection that was never recorded, or
-# `none`, installs none of them.
+# ghostty, rex, nvim, fresh, vscodium. rex has no Brewfile entry: Rex.app comes
+# from its official DMG (content/home/.config/dots/rex-install.sh). A selection
+# that was never recorded, or `none`, installs none of them.
 dots_local_zsh = File.join(Dir.home, ".config/zsh/local.zsh")
 dots_local = File.exist?(dots_local_zsh) ? File.read(dots_local_zsh) : ""
 dots_components = dots_local[/^export DOTS_COMPONENTS="\$\{DOTS_COMPONENTS:-(.*)\}"$/, 1].to_s.split

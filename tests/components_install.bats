@@ -527,3 +527,62 @@ brew install herdr" ]
     _has "./dots update"
     _has "--yes"
 }
+
+# ── Rex (macOS app, official DMG) ────────────────────────────────────────────
+
+REX_URL="https://blob.superlogical.com/public/rex-app/stable/appcast.xml"
+
+@test "--yes with rex on macOS runs the Rex installer (appcast fetched), installs no brew package and links nothing" {
+    export DOTS_REX_APPS_DIR="${SANDBOX}/Applications"
+    mkdir -p "${DOTS_REX_APPS_DIR}"
+    run sh "${CMD}" --yes rex
+    # the curl stub serves no enclosure, so the installer warns and fails
+    [ "${status}" -ne 0 ]
+    _has "the Rex installer failed"
+    [ "$(_log)" = "curl -fsSL --connect-timeout 10 --max-time 60 --proto =https ${REX_URL}" ]
+    [ ! -e "${DOTS_REX_APPS_DIR}/Rex.app" ]
+    [ ! -e "${HOME}/.config/rex" ]
+    _recorded_is rex
+    _nothing_else
+}
+
+@test "rex with Rex.app already installed runs nothing and succeeds" {
+    export DOTS_REX_APPS_DIR="${SANDBOX}/Applications"
+    mkdir -p "${DOTS_REX_APPS_DIR}/Rex.app"
+    run sh "${CMD}" --yes rex
+    [ "${status}" -eq 0 ]
+    [ "$(_log)" = "" ]
+    _recorded_is rex
+}
+
+@test "rex on Linux installs and links nothing" {
+    export DOTS_REX_APPS_DIR="${SANDBOX}/Applications"
+    FAKE_UNAME=Linux run sh "${CMD}" --yes rex
+    [ "${status}" -eq 0 ]
+    [ "$(_log)" = "" ]
+    _recorded_is rex
+}
+
+@test "rex is independent of the Herdr components: adding it installs only it" {
+    export DOTS_REX_APPS_DIR="${SANDBOX}/Applications"
+    mkdir -p "${DOTS_REX_APPS_DIR}/Rex.app"
+    _record herdr-tui
+    run sh "${CMD}" --yes herdr-tui rex
+    [ "${status}" -eq 0 ]
+    [ "$(_log)" = "" ]
+    _recorded_is "herdr-tui rex"
+}
+
+@test "install.conf.yaml and the components install share one Rex installer script" {
+    script="content/home/.config/dots/rex-install.sh"
+    [ -x "${REPO_ROOT_REAL}/${script}" ]
+    grep -Fq "sh ${script} || true" "${REPO_ROOT_REAL}/config/install.conf.yaml"
+    grep -Fq "Install Rex (macOS, official DMG)" "${REPO_ROOT_REAL}/config/install.conf.yaml"
+    grep -Fq "rex-install.sh" "${REPO_ROOT_REAL}/src/lib/components.sh"
+    # the appcast URL lives in the script only, not in install.conf.yaml commands
+    run sh -c "grep -v '^[[:space:]]*#' '${REPO_ROOT_REAL}/config/install.conf.yaml' | grep -c 'superlogical'"
+    [ "${output}" = "0" ]
+    # no Rex config is linked (S3)
+    run sh -c "grep -v '^[[:space:]]*#' '${REPO_ROOT_REAL}/config/install.conf.yaml' | grep -c '\.config/rex'"
+    [ "${output}" = "0" ]
+}
