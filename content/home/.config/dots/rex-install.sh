@@ -59,7 +59,7 @@ _ri_cleanup() {
 _ri_install() {
     _ri_tmp="$(mktemp -d "${TMPDIR:-/tmp}/dots-rex.XXXXXX")" || return 1
 
-    _ri_xml="$(curl -fsSL --connect-timeout 10 --max-time 60 --proto '=https' "${_ri_appcast}")" || return 1
+    _ri_xml="$(curl -fsSL --connect-timeout 10 --max-time 60 --proto '=https' --proto-redir '=https' "${_ri_appcast}")" || return 1
     # The first enclosure that names a .dmg (feeds spread attributes over lines).
     _ri_url="$(printf '%s\n' "${_ri_xml}" | tr '\n' ' ' | grep -o '<enclosure[^>]*>' \
         | sed -n 's/.* url="\([^"]*\.dmg\)".*/\1/p' | head -1)"
@@ -68,7 +68,7 @@ _ri_install() {
         *) return 1 ;;
     esac
 
-    curl -fsSL --connect-timeout 10 --max-time 900 --proto '=https' -o "${_ri_tmp}/Rex.dmg" "${_ri_url}" || return 1
+    curl -fsSL --connect-timeout 10 --max-time 900 --proto '=https' --proto-redir '=https' -o "${_ri_tmp}/Rex.dmg" "${_ri_url}" || return 1
 
     mkdir -p "${_ri_tmp}/mnt" || return 1
     hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "${_ri_tmp}/mnt" "${_ri_tmp}/Rex.dmg" >/dev/null || return 1

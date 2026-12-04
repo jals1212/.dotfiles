@@ -178,6 +178,8 @@ _clean() {
     grep -Eq '^curl -fsSL --connect-timeout 10 --max-time [0-9]+ .*https://blob\.superlogical\.com/public/rex-app/stable/appcast\.xml$' "${TOOL_LOG}"
     grep -Eq "^curl .*--connect-timeout 10 --max-time [0-9]+ .*-o ${TMPD}/.*${DMG_URL}\$" "${TOOL_LOG}"
     _not_called "Rex-0.9.dmg"
+    # redirects stay on https too, for both downloads
+    [ "$(grep -c '^curl .*--proto =https --proto-redir =https ' "${TOOL_LOG}")" -eq 2 ]
     grep -Eq "^hdiutil attach .*-nobrowse .*-readonly .*-mountpoint ${TMPD}/[^ ]*/mnt " "${TOOL_LOG}"
     # signature pinned to the vendor: Apple-anchored, Rex's identifier, Superlogical's Team ID
     grep -Fq 'codesign --verify --deep --strict -R=anchor apple generic and identifier "com.superlogical.rex" and certificate leaf[subject.OU] = "AG92C3PT77" ' "${TOOL_LOG}"
