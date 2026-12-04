@@ -358,14 +358,11 @@ _doctor_os() {
 }
 
 
-# --- remote access: Tailscale + Herdr Mobile ----------------------------------
+# --- remote access: Rex only ----------------------------------------------------
 
-@test "mosh and Moshi are gone; tailscale and the SSH key hardening script stay" {
+@test "remote access is Rex only: no mosh, Moshi, system Tailscale or SSH key hardening" {
     root="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
-    run grep -rniE 'mosh|moshi|easy pair' "${root}/config" "${root}/content/home/.config/zsh" \
-        "${root}/content/home/.config/remote-agents" "${root}/docs"
+    run grep -rniE 'mosh|moshi|easy pair|tailscale|remote-agents' "${root}/config" "${root}/content/home/.config/zsh" "${root}/docs"
     [ "${status}" -ne 0 ]
-    grep -Fxq 'brew "tailscale"' "${root}/config/Brewfile"
-    [ -x "${root}/content/home/.config/remote-agents/harden-authorized-keys.sh" ]
-    grep -Fq '~/.config/remote-agents/harden-authorized-keys.sh:' "${root}/config/install.conf.yaml"
+    [ ! -e "${root}/content/home/.config/remote-agents" ]
 }

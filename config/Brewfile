@@ -86,9 +86,6 @@ brew "gentleman-programming/tap/gga"
 cask "claude-code@latest" if OS.mac?
 cask "codex" if OS.mac?
 
-# ── Remote access (Tailscale + Herdr Mobile) ─────────
-brew "tailscale"
-
 # ── Cloud CLIs ───────────────────────────────────────
 # azure-cli and vercel moved from homebrew-core to casks (tap_migrations.json);
 # a `brew` entry fails with "No available formula". Casks are macOS-only.
