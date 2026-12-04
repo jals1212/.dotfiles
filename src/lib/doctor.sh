@@ -181,7 +181,8 @@ check_tailscale() { _doc_unselected "tailscale present" tailscale || check_comma
 check_rex() {
     _doc_unselected "rex present" rex && return 0
     _doc_macos_only "rex present" && return 0
-    _cr_app="${DOTS_REX_APPS_DIR:-/Applications}/Rex.app"
+    # The same path the installer and the removal guard use.
+    _cr_app="$(components_rex_app_path)"
     if [ -d "${_cr_app}" ]; then
         _doc_pass "rex present"
         return 0
