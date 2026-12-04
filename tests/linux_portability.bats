@@ -358,14 +358,15 @@ _doctor_os() {
 }
 
 
-# --- remote access: Tailscale + Herdr Mobile ----------------------------------
+# --- remote access: no mosh, Moshi or SSH key hardening ---------------------------
 
-@test "mosh and Moshi are gone; tailscale and the SSH key hardening script stay" {
+@test "no mosh, Moshi or SSH key hardening, and Tailscale is not installed unconditionally" {
     root="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
-    run grep -rniE 'mosh|moshi|easy pair' "${root}/config" "${root}/content/home/.config/zsh" \
-        "${root}/content/home/.config/remote-agents" "${root}/docs"
-    [ "${status}" -ne 0 ]
-    grep -Fxq 'brew "tailscale"' "${root}/config/Brewfile"
-    [ -x "${root}/content/home/.config/remote-agents/harden-authorized-keys.sh" ]
-    grep -Fq '~/.config/remote-agents/harden-authorized-keys.sh:' "${root}/config/install.conf.yaml"
+    run grep -rniE 'mosh|moshi|easy pair|remote-agents' "${root}/config" "${root}/content/home/.config/zsh" "${root}/docs"
+    # 1 = searched and found nothing (2 would be a missing root, not a pass)
+    [ "${status}" -eq 1 ]
+    # run + status: a bare `! grep` mid-test can never fail it (errexit ignores `!`)
+    run grep -Fxq 'brew "tailscale"' "${root}/config/Brewfile"
+    [ "${status}" -eq 1 ]
+    [ ! -e "${root}/content/home/.config/remote-agents" ]
 }

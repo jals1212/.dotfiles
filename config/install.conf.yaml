@@ -58,7 +58,6 @@
   - ~/.config/lazygit
   - ~/.config/bottom
   - ~/.config/duti
-  - ~/.config/remote-agents
 
 # ── Symlinks ───────────────────────────────────────────────────────────────────
 # Every non-theme file under home/ mapped to its $HOME counterpart.
@@ -178,11 +177,6 @@
     ~/.config/duti/vscodium.duti:
       path: content/home/.config/duti/vscodium.duti
       if: &if_vscodium '[ "$(uname)" = Darwin ] && sh content/home/.config/dots/component-selected.sh vscodium'
-
-    # Remote agents — SSH key hardening, run by hand after pairing a phone (Herdr Mobile), macOS only
-    ~/.config/remote-agents/harden-authorized-keys.sh:
-      path: content/home/.config/remote-agents/harden-authorized-keys.sh
-      if: '[ "$(uname)" = Darwin ]'
 
     # Finder Quick Action "Open in VSCodium" (right-click > Quick Actions), macOS only,
     # when vscodium is selected
