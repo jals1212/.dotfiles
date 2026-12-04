@@ -358,11 +358,13 @@ _doctor_os() {
 }
 
 
-# --- remote access: Rex only ----------------------------------------------------
+# --- remote access: no mosh, Moshi or SSH key hardening ---------------------------
 
-@test "remote access is Rex only: no mosh, Moshi, system Tailscale or SSH key hardening" {
+@test "no mosh, Moshi or SSH key hardening, and Tailscale is not installed unconditionally" {
     root="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
-    run grep -rniE 'mosh|moshi|easy pair|tailscale|remote-agents' "${root}/config" "${root}/content/home/.config/zsh" "${root}/docs"
-    [ "${status}" -ne 0 ]
+    run grep -rniE 'mosh|moshi|easy pair|remote-agents' "${root}/config" "${root}/content/home/.config/zsh" "${root}/docs"
+    # 1 = searched and found nothing (2 would be a missing root, not a pass)
+    [ "${status}" -eq 1 ]
+    ! grep -Fxq 'brew "tailscale"' "${root}/config/Brewfile"
     [ ! -e "${root}/content/home/.config/remote-agents" ]
 }
