@@ -16,22 +16,14 @@ name = "catppuccin"
 auto_switch = false
 
 [ui.sidebar.agents]
-# Default rows plus the two Gentle Shell active-work summary rows and the
-# ci-local run ($ci, reported by @jals1212/ci-local-pi), colored by state, and
-# the Pi space next to the agent ($space, reported by pi-spaces), and the
-# next scheduled cue ($mox, reported by pi-mox).
+# Default rows plus the two Gentle Shell active-work summary rows. The Pi space,
+# ci-local run and next cue are OSC 7501 records, which this TUI cannot read; the
+# herdr-app jals1212 mod shows them.
 rows = [
   ["state_icon", "machine", "workspace", "tab"],
   ["agent"],
-  ["$space"],
   ["$summary",],
   ["$summary2"],
-  ["$mox"],
-  [{ token = "$ci", rules = [
-    { contains = "\u2717", fg = "#f38ba8" },
-    { contains = "\u2713", fg = "#a6e3a1" },
-    { contains = "\u29d7", fg = "#f9e2af" },
-  ] }],
 ]
 
 [ui.toast]

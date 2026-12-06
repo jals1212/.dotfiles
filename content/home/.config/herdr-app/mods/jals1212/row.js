@@ -1,8 +1,8 @@
 // One agent's row. Rows as in the old herdr config ([ui.sidebar.agents] rows):
 // 1: state_icon, machine, workspace, tab  2: agent  3: $space  4: $summary  5: $summary2  6: $ci  7: $mox
-// $space/$summary/$summary2/$ci/$mox come from terminal labels (space, summary, summary2, ci, mox)
-// when something sets them ($space: the Pi space, set by @jals1212/pi-spaces; $mox: the next
-// scheduled cue, set by pi-mox).
+// space/ci/mox come from the OSC 7501 child records of those ids (records.<id>.msg) when something
+// reports them (space: the Pi space, by @jals1212/pi-spaces; ci: the ci-local run, by
+// @jals1212/ci-local-pi; mox: the next scheduled cue, by pi-mox). summary/summary2 are terminal labels.
 
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -86,7 +86,7 @@ export function agentRow(view, ctx, a, subs) {
   const idle = a.status === "idle" && !a.focused;
   const hovered = view.hovered === a.address;
   const tabName = tabLabel(a);
-  const tags = view.labelsOf.get(a.address) ?? {};
+  const tags = view.tagsOf.get(a.address) ?? {};
   // Under a Pi space header the Pi space goes without saying.
   const piSpace = byPiSpace ? "" : tags.space ?? "";
   const summary = tags.summary ?? "";

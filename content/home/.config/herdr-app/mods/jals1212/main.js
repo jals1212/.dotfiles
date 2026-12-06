@@ -126,7 +126,15 @@ export default class Agents extends View {
     const listed = agents();
     this.listed = new Map(listed.map((a) => [a.address, a.status]));
     const all = terminals();
-    this.labelsOf = new Map(all.map((x) => [x.address, x.labels ?? {}]));
+    // Row tags: summary/summary2 are terminal labels; space, ci and mox are the OSC 7501
+    // child records of the same ids (core field `records.<id>.msg`, already decoded).
+    this.tagsOf = new Map(all.map((x) => [x.address, {
+      summary: x.labels?.summary,
+      summary2: x.labels?.summary2,
+      space: x.records?.space?.msg,
+      ci: x.records?.ci?.msg,
+      mox: x.records?.mox?.msg,
+    }]));
     this.migratePins(all);
     this.track(listed, now);
     this.hold(listed);
@@ -138,8 +146,8 @@ export default class Agents extends View {
     const by = {
       rankOf: (a) => urgency.get(a.address),
       since: (a) => this.since(a),
-      // Pi space of an agent: the `space` terminal label set by @jals1212/pi-spaces.
-      piSpaceOf: (a) => this.labelsOf.get(a.address)?.space ?? "",
+      // Pi space of an agent: the `space` OSC 7501 record reported by @jals1212/pi-spaces.
+      piSpaceOf: (a) => this.tagsOf.get(a.address)?.space ?? "",
     };
     const { pinned, rest, list } = sortAgents(listed, view, by);
     setAgentOrder(list.map((a) => a.address));
