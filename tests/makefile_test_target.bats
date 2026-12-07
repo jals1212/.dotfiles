@@ -29,7 +29,9 @@ _parallel_shim() {
 
 _make_test() {
     cd "${REPO_ROOT_REAL}"
-    PATH="${SHIMS}" run make -f config/Makefile test
+    # --no-print-directory: under CI this runs inside `make test`, and GNU make 4
+    # then prints "Entering directory" lines around the recipe output.
+    PATH="${SHIMS}" run make --no-print-directory -f config/Makefile test
 }
 
 @test "make test runs bats with --jobs when parallel is GNU parallel" {
