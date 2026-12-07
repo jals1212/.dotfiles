@@ -589,7 +589,7 @@ _tailscale_doctor() {
     _has "rc=0"
 }
 
-@test "doctor does not look for the tailscale formula when tailscale is not selected" {
+@test "doctor gives no tailscale formula WARN when tailscale is not selected" {
     printf '#!/bin/sh\necho Darwin\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
     FAKE_FORMULA=1 _tailscale_doctor
     _has "[SKIP] tailscale present: not selected"

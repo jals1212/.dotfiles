@@ -313,7 +313,7 @@ brew install luarocks" ]
 }
 
 @test "--yes with tailscale on macOS installs the official app cask (tailscale-app), not the formula, and links nothing" {
-    run sh "${CMD}" --yes tailscale
+    FAKE_UNAME=Darwin run sh "${CMD}" --yes tailscale
     [ "${status}" -eq 0 ]
     [ "$(_log)" = "brew list --cask tailscale-app
 brew install --cask tailscale-app" ]
