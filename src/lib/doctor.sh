@@ -174,7 +174,6 @@ check_docker_buildx() { _doc_macos_only "Docker Buildx" || check_docker_plugin "
 check_docker_compose() { _doc_macos_only "Docker Compose" || check_docker_plugin "Docker Compose" compose; }
 check_nvim()    { _doc_unselected "neovim present" nvim || check_command "neovim" nvim; }
 check_fresh()   { _doc_unselected "fresh present" fresh || check_command "fresh" fresh; }
-check_tailscale() { _doc_unselected "tailscale present" tailscale || check_command "tailscale" tailscale; }
 
 # check_rex — Rex.app is in /Applications (DOTS_REX_APPS_DIR overrides it, for
 # tests). Selected and macOS only; Rex.app brings its own `rex` CLI, not checked.
@@ -189,6 +188,31 @@ check_rex() {
     fi
     _doc_fail "rex present" "missing: ${_cr_app}"
     return 1
+}
+
+# check_tailscale — selected only. macOS: Tailscale.app is in /Applications
+# (DOTS_TAILSCALE_APPS_DIR overrides it, for tests); the app brings its own CLI,
+# enabled from its settings, so the command is not checked there. When the old
+# brew formula is still installed it only WARNs (it conflicts with the app's
+# CLI and is never removed by the doctor). Linux: the `tailscale` command.
+check_tailscale() {
+    _doc_unselected "tailscale present" tailscale && return 0
+    if [ "$(detect_os 2>/dev/null)" = linux ]; then
+        check_command "tailscale" tailscale
+        return $?
+    fi
+    _ct_app="$(components_tailscale_app_path)"
+    _ct_rc=0
+    if [ -d "${_ct_app}" ]; then
+        _doc_pass "tailscale present"
+    else
+        _doc_fail "tailscale present" "missing: ${_ct_app}"
+        _ct_rc=1
+    fi
+    if _components_brew_has formula tailscale; then
+        _doc_warn "tailscale formula" "installed on macOS; the app replaces it: brew uninstall tailscale"
+    fi
+    return "${_ct_rc}"
 }
 check_git()     { check_command "git" git; }
 check_jq()      { check_command "jq" jq; }
