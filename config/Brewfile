@@ -103,6 +103,7 @@ brew "mole" if OS.mac?
 
 # ── Test runner ──────────────────────────────────────
 brew "bats-core"
+brew "parallel" # lets `make -f config/Makefile test` run bats with --jobs
 
 # ── Fonts ────────────────────────────────────────────
 # Only the font chosen with ./dots font (DOTS_FONT, machine-local in

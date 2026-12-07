@@ -143,9 +143,9 @@ Run `./dots update` to install. Run `./dots upgrade` to prune removed versions.
 ## Development
 
 ```sh
-brew install bats-core shellcheck
+brew install bats-core parallel shellcheck
 make -f config/Makefile lint   # shellcheck (severity warning): dots, src/install, own *.sh; skips vendor/
-make -f config/Makefile test   # bats tests/ — fails when bats is not installed
+make -f config/Makefile test   # bats tests/ (one job per CPU with GNU parallel) — fails when bats is not installed
 ```
 
 Run both before every push; the suite is written for macOS and runs all of it there.
