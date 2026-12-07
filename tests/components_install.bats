@@ -312,8 +312,31 @@ brew install luarocks" ]
     _points_into_repo .config/nvim/init.lua
 }
 
-@test "--yes with tailscale installs the tailscale formula and links nothing" {
+@test "--yes with tailscale on macOS installs the official app cask (tailscale-app), not the formula, and links nothing" {
     run sh "${CMD}" --yes tailscale
+    [ "${status}" -eq 0 ]
+    [ "$(_log)" = "brew list --cask tailscale-app
+brew install --cask tailscale-app" ]
+    _recorded_is tailscale
+    _nothing_else
+}
+
+@test "tailscale on macOS with the app cask already installed installs nothing" {
+    BREW_INSTALLED="tailscale-app" run sh "${CMD}" --yes tailscale
+    [ "${status}" -eq 0 ]
+    [ "$(_log)" = "brew list --cask tailscale-app" ]
+    _recorded_is tailscale
+}
+
+@test "a failing tailscale-app cask install warns, exits non-zero and keeps the selection" {
+    BREW_FAIL_INSTALL="tailscale-app" run sh "${CMD}" --yes tailscale
+    [ "${status}" -ne 0 ]
+    _has "brew install --cask tailscale-app failed"
+    _recorded_is tailscale
+}
+
+@test "--yes with tailscale on Linux installs the tailscale formula (no cask) and links nothing" {
+    FAKE_UNAME=Linux run sh "${CMD}" --yes tailscale
     [ "${status}" -eq 0 ]
     [ "$(_log)" = "brew list --formula tailscale
 brew install tailscale" ]

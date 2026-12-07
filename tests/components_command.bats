@@ -205,6 +205,14 @@ _tty_components() {
     _has "A running Rex is never removed"
 }
 
+@test "--help describes the tailscale app on macOS, the formula on Linux, and their removal" {
+    run sh "${CMD}" --help
+    _has "tailscale   : Tailscale (macOS: official app, brew cask tailscale-app;"
+    _has "Linux: brew formula tailscale)"
+    _has "tailscale   : macOS: brew uninstall --cask tailscale-app, plus the old"
+    _has "brew formula tailscale when installed. Linux: brew"
+}
+
 @test "a recorded selection without editor ids is left as it is and selecting an editor never selects another" {
     printf 'export DOTS_COMPONENTS="${DOTS_COMPONENTS:-herdr-core herdr-app}"\n' > "${LOCAL_ZSH}"
     run sh "${CMD}" --current
@@ -232,7 +240,7 @@ _tty_components() {
     [ "${COMPONENT_IDS}" = "tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium" ]
     [ "$(component_label nvim)" = "Neovim (+ luarocks)" ]
     [ "$(component_label fresh)" = "Fresh editor (brew fresh-editor)" ]
-    [ "$(component_label tailscale)" = "Tailscale (brew formula)" ]
+    [ "$(component_label tailscale)" = "Tailscale (macOS app, Linux brew formula)" ]
     [ "$(component_label vscodium)" = "VSCodium (macOS cask, default GUI editor)" ]
 }
 

@@ -30,7 +30,7 @@ _record() {
 # --- Brewfile ---------------------------------------------------------------
 
 @test "the Brewfile declares no terminal component or editor unconditionally" {
-    run grep -Eq '^(brew "(tmux|gitmux|herdr|neovim|luarocks|fresh-editor|tailscale|duti)"|cask "(herdr-app|ghostty|vscodium)")( #.*)?$' "${BREWFILE}"
+    run grep -Eq '^(brew "(tmux|gitmux|herdr|neovim|luarocks|fresh-editor|tailscale|duti)"|cask "(herdr-app|ghostty|tailscale-app|vscodium)")( #.*)?$' "${BREWFILE}"
     [ "${status}" -ne 0 ]
 }
 
@@ -49,7 +49,9 @@ _record() {
     grep -Eq '^cask "vscodium" if OS\.mac\? && dots_components\.include\?\("vscodium"\)' "${BREWFILE}"
     grep -Eq '^brew "duti" if OS\.mac\? && dots_components\.include\?\("vscodium"\)' "${BREWFILE}"
     grep -Eq '^brew "fresh-editor" if dots_components\.include\?\("fresh"\)' "${BREWFILE}"
-    grep -Eq '^brew "tailscale" if dots_components\.include\?\("tailscale"\)' "${BREWFILE}"
+    # macOS gets the official app (cask), Linux the formula: never both.
+    grep -Eq '^cask "tailscale-app" if OS\.mac\? && dots_components\.include\?\("tailscale"\)' "${BREWFILE}"
+    grep -Eq '^brew "tailscale" if OS\.linux\? && dots_components\.include\?\("tailscale"\)' "${BREWFILE}"
     # neovim and luarocks come together, under the nvim id.
     grep -Eq '^if dots_components\.include\?\("nvim"\)' "${BREWFILE}"
     # tmux and gitmux come together, under the tmux id.
@@ -62,7 +64,7 @@ _record() {
 _bundle() {
     env HOME="${HOME}" HOMEBREW_NO_AUTO_UPDATE=1 \
         brew bundle list "--$1" --file="${BREWFILE}" |
-        grep -E '^(tmux|gitmux|herdr|herdr-app|ghostty|neovim|luarocks|fresh-editor|tailscale|duti|vscodium)$' | sort | tr '\n' ' '
+        grep -E '^(tmux|gitmux|herdr|herdr-app|ghostty|neovim|luarocks|fresh-editor|tailscale|tailscale-app|duti|vscodium)$' | sort | tr '\n' ' '
 }
 
 _needs_brew() {
@@ -112,9 +114,10 @@ _needs_brew() {
     [ "$(_bundle formula)" = "fresh-editor " ]
     [ "$(_bundle cask)" = "" ]
 
+    # macOS: the official app (cask) and no formula (the formula conflicts with the app's CLI)
     _record tailscale
-    [ "$(_bundle formula)" = "tailscale " ]
-    [ "$(_bundle cask)" = "" ]
+    [ "$(_bundle formula)" = "" ]
+    [ "$(_bundle cask)" = "tailscale-app " ]
 
     _record vscodium
     [ "$(_bundle formula)" = "duti " ]
@@ -128,8 +131,8 @@ _needs_brew() {
 @test "Brewfile with every component declares what it declared before the picker" {
     _needs_brew
     _record ${ALL_COMPONENTS}
-    [ "$(_bundle formula)" = "duti fresh-editor gitmux herdr luarocks neovim tailscale tmux " ]
-    [ "$(_bundle cask)" = "ghostty herdr-app vscodium " ]
+    [ "$(_bundle formula)" = "duti fresh-editor gitmux herdr luarocks neovim tmux " ]
+    [ "$(_bundle cask)" = "ghostty herdr-app tailscale-app vscodium " ]
 }
 
 @test "the font cask stays declared whatever the components are" {

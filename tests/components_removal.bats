@@ -550,9 +550,40 @@ _official_app() {
     _has "remove symlink ${HOME}/.config/nvim/init.lua"
 }
 
-@test "tailscale unchecked uninstalls the tailscale formula only" {
+@test "tailscale unchecked on macOS uninstalls the app cask only" {
     _record tailscale fresh
-    BREW_INSTALLED="tailscale fresh-editor" run sh "${CMD}" --yes fresh
+    BREW_INSTALLED="tailscale-app fresh-editor" run sh "${CMD}" --yes fresh
+    [ "${status}" -eq 0 ]
+    [ "$(_brew_calls)" = "brew uninstall --cask tailscale-app" ]
+}
+
+@test "tailscale unchecked on macOS also uninstalls the old formula when it is installed (it conflicts with the app's CLI)" {
+    _record tailscale
+    BREW_INSTALLED="tailscale-app tailscale fresh-editor" run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    _has "brew uninstall --cask tailscale-app"
+    _has "brew uninstall tailscale"
+    [ "$(_brew_calls)" = "brew uninstall --cask tailscale-app
+brew uninstall tailscale" ]
+}
+
+@test "tailscale unchecked on macOS with only the old formula installed uninstalls the formula" {
+    _record tailscale
+    BREW_INSTALLED="tailscale" run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    [ "$(_brew_calls)" = "brew uninstall tailscale" ]
+}
+
+@test "tailscale unchecked on macOS with nothing installed plans and removes nothing" {
+    _record tailscale
+    run sh "${CMD}" --yes none
+    [ "${status}" -eq 0 ]
+    [ "$(_brew_calls)" = "" ]
+}
+
+@test "tailscale unchecked on Linux uninstalls the formula only, never the cask" {
+    _record tailscale
+    FAKE_UNAME=Linux BREW_INSTALLED="tailscale tailscale-app" run sh "${CMD}" --yes none
     [ "${status}" -eq 0 ]
     [ "$(_brew_calls)" = "brew uninstall tailscale" ]
 }

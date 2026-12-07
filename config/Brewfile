@@ -46,7 +46,11 @@ end
 brew "herdr" if dots_components.include?("herdr-tui") # Herdr TUI
 cask "herdr-app" if OS.mac? && dots_components.include?("herdr-app") # Herdr desktop app (Apple silicon); separate from the TUI, agents not shared
 cask "ghostty" if OS.mac? && dots_components.include?("ghostty")
-brew "tailscale" if dots_components.include?("tailscale") # Tailscale (remote access)
+# Tailscale (remote access): the official standalone app on macOS (runs its own
+# system extension/daemon and updates itself; the formula would never start a
+# daemon and conflicts with the app's CLI), the brew formula on Linux (no cask there).
+cask "tailscale-app" if OS.mac? && dots_components.include?("tailscale")
+brew "tailscale" if OS.linux? && dots_components.include?("tailscale")
 
 # ── Editors (chosen with ./dots components; independent of each other) ─
 if dots_components.include?("nvim")

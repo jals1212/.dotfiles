@@ -38,7 +38,7 @@ macOS terminal multiplexer app (`com.superlogical.rex`), opt-in with `./dots com
 
 ### Tailscale — [docs](https://tailscale.com/kb)
 
-Opt-in with `./dots components` (`tailscale`, brew formula `tailscale`, macOS and Linux; unchecking uninstalls it). dots only installs it and does not start the daemon: run `sudo brew services start tailscale`, then `tailscale up`. `./dots doctor` checks the `tailscale` command while it is selected.
+Opt-in with `./dots components` (`tailscale`; unchecking uninstalls it). On **macOS** it installs the official standalone Tailscale app through the Homebrew cask `tailscale-app` (it runs its own system extension/daemon and updates itself); the old brew formula is no longer installed there because it never ran a daemon and conflicts with the app's CLI. Open Tailscale from `/Applications` and sign in from the menu bar; the `tailscale` CLI is enabled from the app's settings. On **Linux** it installs the brew formula `tailscale` (there is no cask): dots does not start the daemon, so run `sudo brew services start tailscale`, then `tailscale up`. Unchecking `tailscale` on macOS uninstalls the cask, and the old formula too if it is installed. **Migrating a Mac that already had the formula:** `./dots update` installs the cask but never removes the formula; `./dots doctor` WARNs (never fails) `tailscale formula: installed on macOS; the app replaces it: brew uninstall tailscale` while both are present, so run `brew uninstall tailscale` and then `./dots update`. `./dots doctor` checks `/Applications/Tailscale.app` on macOS and the `tailscale` command on Linux while `tailscale` is selected.
 
 ### Herdr
 

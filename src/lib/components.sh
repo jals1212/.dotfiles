@@ -10,7 +10,8 @@
 # DOTS_COMPONENTS line). The repo itself never changes when choosing.
 
 # rex is the Rex macOS app (official DMG): independent of the Herdr ids, which
-# stay as options. tailscale is the Tailscale brew formula (macOS and Linux).
+# stay as options. tailscale is the official Tailscale app (brew cask
+# tailscale-app) on macOS and the brew formula on Linux.
 # nvim, fresh and vscodium are the editors: independent of each
 # other and of the terminal components, and never selected by default.
 COMPONENT_IDS="tmux herdr-tui herdr-core herdr-app ghostty rex tailscale nvim fresh vscodium"
@@ -28,7 +29,7 @@ component_label() {
         herdr-app)  printf 'Herdr app (desktop, brings the core)\n' ;;
         ghostty)    printf 'Ghostty (macOS cask)\n' ;;
         rex)        printf 'Rex (macOS app, official DMG)\n' ;;
-        tailscale)  printf 'Tailscale (brew formula)\n' ;;
+        tailscale)  printf 'Tailscale (macOS app, Linux brew formula)\n' ;;
         nvim)       printf 'Neovim (+ luarocks)\n' ;;
         fresh)      printf 'Fresh editor (brew fresh-editor)\n' ;;
         vscodium)   printf 'VSCodium (macOS cask, default GUI editor)\n' ;;
@@ -135,6 +136,13 @@ COMPONENT_TAB="$(printf '\t')"
 # or <DOTS_REX_APPS_DIR>/Rex.app when that variable is set (tests use a sandbox).
 components_rex_app_path() {
     printf '%s/Rex.app\n' "${DOTS_REX_APPS_DIR:-/Applications}"
+}
+
+# components_tailscale_app_path — print where Tailscale.app lives:
+# /Applications/Tailscale.app, or <DOTS_TAILSCALE_APPS_DIR>/Tailscale.app when
+# that variable is set (tests use a sandbox).
+components_tailscale_app_path() {
+    printf '%s/Tailscale.app\n' "${DOTS_TAILSCALE_APPS_DIR:-/Applications}"
 }
 
 # components_rex_running — succeed when Rex is running from its app bundle.
@@ -298,6 +306,11 @@ components_removal_plan() {
                 _components_plan_links nvim "${_crp_home}/.config/nvim/"
                 ;;
             tailscale)
+                # macOS: the official app cask, and the old formula too when it is
+                # still installed (it conflicts with the app's CLI). Linux: the formula.
+                if [ "${_crp_os}" = macos ] && _components_brew_has cask tailscale-app; then
+                    _components_plan_add tailscale cask tailscale-app
+                fi
                 if _components_brew_has formula tailscale; then
                     _components_plan_add tailscale formula tailscale
                 fi
@@ -804,7 +817,11 @@ components_install() {
                 _components_install_brew formula luarocks || _cin_fail=1
                 ;;
             tailscale)
-                _components_install_brew formula tailscale || _cin_fail=1
+                if [ "${_cin_os}" = macos ]; then
+                    _components_install_brew cask tailscale-app || _cin_fail=1
+                else
+                    _components_install_brew formula tailscale || _cin_fail=1
+                fi
                 ;;
             fresh)
                 _components_install_brew formula fresh-editor || _cin_fail=1

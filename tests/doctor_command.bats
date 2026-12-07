@@ -234,6 +234,12 @@ _nvim_sandbox() {
     _has "Nvim theme         : dots-theme.lua link points at the active theme/flavor palette"
 }
 
+@test "doctor --help describes the tailscale app check on macOS and the formula WARN" {
+    run sh "${REPO_ROOT_REAL}/dots" doctor --help
+    _has "tailscale: /Applications/Tailscale.app on macOS, command tailscale on"
+    _has "WARN (never FAIL) when the old brew formula tailscale is still"
+}
+
 # --- macOS input-source shortcuts (symbolic hotkeys 60 and 61) -----------------
 
 # _hotkey_sandbox <uname> <hk60> <hk61> — registry of the one check, with a fake

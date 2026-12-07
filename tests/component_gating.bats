@@ -549,6 +549,61 @@ EDITOR_EXTRA_CHECKS='check_fresh check_vscodium_link'
     done
 }
 
+# _tailscale_doctor — check_tailscale with the apps dir in the sandbox and a
+# brew stub that reports the formula as installed when FAKE_FORMULA=1.
+_tailscale_doctor() {
+    TS_APPS="${SANDBOX}/Applications"
+    printf '#!/bin/sh\n[ "$1 $2 $3" = "list --formula tailscale" ] && [ "${FAKE_FORMULA:-0}" = 1 ]\n' > "${SHIMS}/brew"
+    chmod +x "${SHIMS}/brew"
+    _sysbin
+    run env -i HOME="${HOME}" PATH="${SHIMS}:${SANDBOX}/sysbin" NO_COLOR=1 REPO_ROOT="${REPO_ROOT_REAL}" DOTS_TAILSCALE_APPS_DIR="${TS_APPS}" FAKE_FORMULA="${FAKE_FORMULA:-0}" \
+        sh -c ". '${REPO_ROOT_REAL}/src/lib/log.sh'; . '${REPO_ROOT_REAL}/src/lib/doctor.sh'; check_tailscale; echo \"rc=\$?\""
+}
+
+@test "doctor on macOS checks Tailscale.app (not the command) when tailscale is selected" {
+    printf '#!/bin/sh\necho Darwin\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _tailscale_doctor
+    _has "[SKIP] tailscale present: not selected"
+    _has "rc=0"
+
+    _record tailscale
+    _tailscale_doctor
+    _has "[FAIL] tailscale present: missing: ${TS_APPS}/Tailscale.app"
+    _lacks "command not found"
+    _has "rc=1"
+
+    mkdir -p "${TS_APPS}/Tailscale.app"
+    _tailscale_doctor
+    _has "[PASS] tailscale present"
+    _lacks "[WARN]"
+    _has "rc=0"
+}
+
+@test "doctor on macOS warns, never fails, when the old tailscale formula is still installed" {
+    printf '#!/bin/sh\necho Darwin\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _record tailscale
+    mkdir -p "${SANDBOX}/Applications/Tailscale.app"
+    FAKE_FORMULA=1 _tailscale_doctor
+    _has "[PASS] tailscale present"
+    _has "[WARN] tailscale formula: installed on macOS; the app replaces it: brew uninstall tailscale"
+    _has "rc=0"
+}
+
+@test "doctor does not look for the tailscale formula when tailscale is not selected" {
+    printf '#!/bin/sh\necho Darwin\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    FAKE_FORMULA=1 _tailscale_doctor
+    _has "[SKIP] tailscale present: not selected"
+    _lacks "[WARN]"
+}
+
+@test "doctor on Linux keeps the tailscale command check and never warns about the formula" {
+    printf '#!/bin/sh\necho Linux\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
+    _record tailscale
+    FAKE_FORMULA=1 _tailscale_doctor
+    _has "[FAIL] tailscale present: command not found: tailscale"
+    _lacks "[WARN]"
+}
+
 @test "doctor checks the tailscale command only when tailscale is selected, and registers it" {
     printf '#!/bin/sh\necho Linux\n' > "${SHIMS}/uname"; chmod +x "${SHIMS}/uname"
     _run_checks "check_tailscale"
