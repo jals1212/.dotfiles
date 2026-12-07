@@ -158,19 +158,26 @@
     # Mise — linked before the mise: directive so mise install reads the XDG path
     ~/.config/mise/config.toml: content/home/.config/mise/config.toml
 
-    # OmniWM — macOS only. OmniWM writes settings.toml through its link. Of shell/, only
-    # the workspace bar files are tracked; the rest of shell/ belongs to OmniWM.
-    ~/.config/omniwm/settings.toml:
-      path: content/home/.config/omniwm/settings.toml
+    # OmniWM — macOS only. OmniWM (0.9+, Luau config) writes settings.luau through its
+    # link; init.luau is its config script (extra keymap chords). Of shell/, only the
+    # workspace bar files are tracked; the rest of shell/ belongs to OmniWM.
+    ~/.config/omniwm/init.luau:
+      path: content/home/.config/omniwm/init.luau
       if: '[ "$(uname)" = Darwin ]'
-    ~/.config/omniwm/shell/shell.toml:
-      path: content/home/.config/omniwm/shell/shell.toml
+    ~/.config/omniwm/settings.luau:
+      path: content/home/.config/omniwm/settings.luau
       if: '[ "$(uname)" = Darwin ]'
-    ~/.config/omniwm/shell/themes/menubar.toml:
-      path: content/home/.config/omniwm/shell/themes/menubar.toml
+    ~/.config/omniwm/shell/shell.luau:
+      path: content/home/.config/omniwm/shell/shell.luau
+      if: '[ "$(uname)" = Darwin ]'
+    ~/.config/omniwm/shell/themes/menubar.luau:
+      path: content/home/.config/omniwm/shell/themes/menubar.luau
       if: '[ "$(uname)" = Darwin ]'
     ~/.config/omniwm/shell/widgets/workspaces:
       path: content/home/.config/omniwm/shell/widgets/workspaces
+      if: '[ "$(uname)" = Darwin ]'
+    ~/.config/omniwm/shell/widgets/layout:
+      path: content/home/.config/omniwm/shell/widgets/layout
       if: '[ "$(uname)" = Darwin ]'
 
     # duti — VSCodium default-app associations, macOS only, when vscodium is selected

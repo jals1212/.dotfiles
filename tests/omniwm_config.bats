@@ -1,16 +1,21 @@
 #!/usr/bin/env bats
 bats_require_minimum_version 1.5.0
 # tests/omniwm_config.bats
-# OmniWM is installed from the official cask and only its settings.toml is
-# tracked, under content/home/.config/omniwm/ (shell/ is managed by OmniWM and
-# stays out of the repo). The tracked settings.toml must never carry
-# display UUIDs: monitor ranking rows, routing arrangement rows and any
-# displayUUID / monitorDisplayUUID / displayId key stay out of the repo.
+# OmniWM is installed from the official cask. Since OmniWM 0.9 its config is
+# Luau: settings.luau and the workspace bar's shell files (shell.luau, the
+# menubar theme, the workspaces widget and the layout widget) are tracked under
+# content/home/.config/omniwm/; the rest of shell/ is managed by OmniWM and
+# stays out of the repo. The tracked settings.luau must never carry display
+# UUIDs: monitor ranking rows, routing arrangement rows and any displayUUID /
+# monitorDisplayUUID / displayId key stay out of the repo.
 # Pure file checks; nothing touches the real ~/.config/omniwm.
 
 REPO_ROOT_REAL="$(cd "$(dirname "$BATS_TEST_FILENAME")/.." && pwd)"
 OMNIWM="${REPO_ROOT_REAL}/content/home/.config/omniwm"
-SETTINGS="${OMNIWM}/settings.toml"
+SETTINGS="${OMNIWM}/settings.luau"
+INIT="${OMNIWM}/init.luau"
+LAYOUT_WIDGET="${OMNIWM}/shell/widgets/layout/init.luau"
+SHELL_CONFIG="${OMNIWM}/shell/shell.luau"
 CONFIG="${REPO_ROOT_REAL}/config/install.conf.yaml"
 BREWFILE="${REPO_ROOT_REAL}/config/Brewfile"
 
@@ -20,63 +25,61 @@ _link_if() {
     grep -A2 -F "    ${1}:" "${CONFIG}" | grep -F 'if:'
 }
 
-# --- tracked settings.toml: no display UUIDs ----------------------------------
-
-@test "tracked settings.toml exists" {
-    [ -f "${SETTINGS}" ]
+# _top_block <file> <key> — the top-level `    key = { ... },` table of a
+# settings.luau file, as written by OmniWM (4-space indent, closing `    },`).
+_top_block() {
+    sed -n "/^    ${2} = {\$/,/^    },\$/p" "${1}"
 }
 
-@test "tracked settings.toml has no monitors.ranking rows" {
+# --- tracked settings.luau: no display UUIDs ----------------------------------
+
+@test "tracked settings.luau exists and the TOML config is gone" {
     [ -f "${SETTINGS}" ]
-    run ! grep -Eq '^\[\[?monitors\.ranking' "${SETTINGS}"
+    [ ! -e "${OMNIWM}/settings.toml" ]
+    [ ! -e "${OMNIWM}/shell/shell.toml" ]
+    [ ! -e "${OMNIWM}/shell/themes/menubar.toml" ]
+    [ ! -e "${OMNIWM}/shell/widgets/workspaces/settings.toml" ]
 }
 
-@test "tracked settings.toml has no routing.arrangements rows" {
-    [ -f "${SETTINGS}" ]
-    run ! grep -Eq '^\[\[?routing\.arrangements' "${SETTINGS}"
+@test "tracked settings.luau is a strict typed settings table" {
+    [ "$(head -n 1 "${SETTINGS}")" = '--!strict' ]
+    grep -Fxq 'local settings: OmniWMSettings = {' "${SETTINGS}"
+    [ "$(tail -n 1 "${SETTINGS}")" = 'return settings' ]
 }
 
-@test "tracked settings.toml has no displayUUID, monitorDisplayUUID or displayId keys" {
-    [ -f "${SETTINGS}" ]
-    run ! grep -Eiq '(displayUUID|monitorDisplayUUID|displayId)[[:space:]]*=' "${SETTINGS}"
+@test "tracked settings.luau has no monitors ranking rows" {
+    run ! grep -Eq '^    monitors = |ranking = ' "${SETTINGS}"
+}
+
+@test "tracked settings.luau has no routing arrangement rows" {
+    run _top_block "${SETTINGS}" routing
+    [[ "${output}" == *'        arrangements = {},'* ]] || { echo "${output}"; return 1; }
+}
+
+@test "tracked settings.luau has no displayUUID, monitorDisplayUUID or displayId keys" {
     run ! grep -Eiq 'displayUUID|displayId' "${SETTINGS}"
 }
 
-@test "tracked settings.toml keeps macOS routing and the workspace roles" {
-    grep -Fxq '[routing]' "${SETTINGS}"
-    sed -n '/^\[routing\]$/,/^$/p' "${SETTINGS}" | grep -Fxq 'mode = "macOS"'
-    grep -Fxq 'type = "main"' "${SETTINGS}"
-    grep -Fxq 'type = "secondary"' "${SETTINGS}"
-    grep -Fxq 'type = "tertiary"' "${SETTINGS}"
+@test "tracked settings.luau keeps macOS routing and the workspace roles" {
+    _top_block "${SETTINGS}" routing | grep -Fxq '        mode = "macOS",'
+    grep -Fxq '                type = "main",' "${SETTINGS}"
+    grep -Fxq '                type = "secondary",' "${SETTINGS}"
+    grep -Fxq '                type = "tertiary",' "${SETTINGS}"
 }
 
-@test "tracked settings.toml parses as TOML" {
-    command -v python3 >/dev/null 2>&1 || skip "python3 not installed"
-    python3 -c 'import tomllib' 2>/dev/null || skip "python3 has no tomllib"
-    run python3 -I -c 'import sys, tomllib
-for path in sys.argv[1:]:
-    with open(path, "rb") as f:
-        tomllib.load(f)' \
-        "${SETTINGS}"
-    [ "${status}" -eq 0 ]
+@test "tracked settings.luau has the settled values (menu bar icon and workspace name, workspace bar on, Amphetamine stays)" {
+    _top_block "${SETTINGS}" statusBar | grep -Fxq '        showIcon = true,'
+    _top_block "${SETTINGS}" statusBar | grep -Fxq '        showWorkspaceName = true,'
+    _top_block "${SETTINGS}" general | grep -Fxq '        preventSleepEnabled = false,'
+    _top_block "${SETTINGS}" hiddenBar | grep -Fxq '        enabled = false,'
+    _top_block "${SETTINGS}" workspaceBar | grep -Fxq '        enabled = true,'
 }
 
-@test "tracked settings.toml has the settled values (menu bar icon and workspace name, workspace bar off, Amphetamine stays)" {
-    command -v python3 >/dev/null 2>&1 || skip "python3 not installed"
-    python3 -c 'import tomllib' 2>/dev/null || skip "python3 has no tomllib"
-    run python3 -I -c 'import sys, tomllib
-with open(sys.argv[1], "rb") as f:
-    s = tomllib.load(f)
-assert s["statusBar"]["showIcon"] is True
-assert s["statusBar"]["showWorkspaceName"] is True
-assert s["general"]["preventSleepEnabled"] is False
-assert s["hiddenBar"]["enabled"] is False
-assert s["workspaceBar"]["enabled"] is True
-# OmniWM refuses the file without routing.arrangements, so it stays, empty;
-# a [monitors] table with only an empty ranking is reported as unrecognized.
-assert "monitors" not in s
-assert s["routing"]["arrangements"] == []' "${SETTINGS}"
-    [ "${status}" -eq 0 ]
+@test "tracked OmniWM Luau files pass luau-analyze" {
+    command -v luau-analyze >/dev/null 2>&1 || skip "luau-analyze not installed"
+    run luau-analyze "${SHELL_CONFIG}" "${OMNIWM}/shell/themes/menubar.luau" \
+        "${OMNIWM}/shell/widgets/workspaces/settings.luau"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
 }
 
 # --- no personal data ---------------------------------------------------------
@@ -86,37 +89,77 @@ assert s["routing"]["arrangements"] == []' "${SETTINGS}"
     run ! grep -rEq '/Users/|/home/[a-z]|(api[_-]?key|secret|token|password)[[:space:]]*=' "${OMNIWM}"
 }
 
-@test "the tracked OmniWM files are settings.toml and the workspace bar's shell files" {
+@test "the tracked OmniWM files are settings.luau, init.luau and the workspace bar's shell files" {
     # tracked and not-yet-tracked (non-ignored) files, so a stray shell/ file shows up too
     run git -C "${REPO_ROOT_REAL}" ls-files --cached --others --exclude-standard -- content/home/.config/omniwm
     [ "${status}" -eq 0 ]
+    actual="$(printf '%s\n' "${output}" | while read -r f; do [ -e "${REPO_ROOT_REAL}/${f}" ] && echo "${f}"; done | sort)"
     expected="$(printf '%s\n' \
-        content/home/.config/omniwm/settings.toml \
-        content/home/.config/omniwm/shell/shell.toml \
-        content/home/.config/omniwm/shell/themes/menubar.toml \
+        content/home/.config/omniwm/init.luau \
+        content/home/.config/omniwm/settings.luau \
+        content/home/.config/omniwm/shell/shell.luau \
+        content/home/.config/omniwm/shell/themes/menubar.luau \
+        content/home/.config/omniwm/shell/widgets/layout/init.luau \
         content/home/.config/omniwm/shell/widgets/workspaces/init.luau \
-        content/home/.config/omniwm/shell/widgets/workspaces/settings.toml)"
-    [ "$(printf '%s\n' "${output}" | sort)" = "${expected}" ] || { echo "${output}"; return 1; }
+        content/home/.config/omniwm/shell/widgets/workspaces/settings.luau)"
+    [ "${actual}" = "${expected}" ] || { echo "${actual}"; return 1; }
 }
 
-@test "the workspace bar shows only workspaces and system stats below the menu bar" {
-    command -v python3 >/dev/null 2>&1 || skip "python3 not installed"
-    python3 -c 'import tomllib' 2>/dev/null || skip "python3 has no tomllib"
-    run python3 -c '
-import sys, tomllib
-with open(sys.argv[1], "rb") as f:
-    p = tomllib.load(f)["profiles"]["default"]
-assert p["leading"] == ["workspaces"] and p["center"] == [] and p["trailing"] == ["system-stats"]
-assert p["theme"] == "menubar"
-assert p["workspaceBar"]["position"] == "belowMenuBar"' "${OMNIWM}/shell/shell.toml"
-    [ "${status}" -eq 0 ]
+@test "the workspace bar shows the workspaces, the layout glyph and system stats below the menu bar" {
+    grep -Fxq '            leading = { "workspaces" },' "${SHELL_CONFIG}"
+    grep -Fxq '            center = {},' "${SHELL_CONFIG}"
+    grep -Fxq '            trailing = { "layout", "system-stats" },' "${SHELL_CONFIG}"
+    grep -Fxq '            theme = "menubar",' "${SHELL_CONFIG}"
+    grep -Fxq '                position = "belowMenuBar",' "${SHELL_CONFIG}"
+}
+
+@test "the menubar theme is a Luau theme with white text in both appearances" {
+    grep -Fxq '    light = {' "${OMNIWM}/shell/themes/menubar.luau"
+    grep -Fxq '    dark = {' "${OMNIWM}/shell/themes/menubar.luau"
+    [ "$(grep -Fxc '        foreground = "#FFFFFF",' "${OMNIWM}/shell/themes/menubar.luau")" -eq 2 ]
 }
 
 @test "the copied OmniWM shell files keep their GPL notice and say they were modified" {
-    for f in shell/themes/menubar.toml shell/widgets/workspaces/init.luau; do
+    for f in shell/themes/menubar.luau shell/widgets/workspaces/init.luau; do
         grep -q 'SPDX-License-Identifier: GPL-2.0-only' "${OMNIWM}/${f}"
         grep -q 'Modified from OmniWM' "${OMNIWM}/${f}"
     done
+    grep -q 'SPDX-License-Identifier: GPL-2.0-only' "${OMNIWM}/shell/widgets/workspaces/settings.luau"
+}
+
+@test "init.luau binds Ctrl+Opt+H/J/K/L to focus left/down/up/right" {
+    [ -f "${INIT}" ]
+    grep -Fxq 'omniwm.keymap.set("Control+Option+H", omniwm.cmd.focus("left"))' "${INIT}"
+    grep -Fxq 'omniwm.keymap.set("Control+Option+J", omniwm.cmd.focus("down"))' "${INIT}"
+    grep -Fxq 'omniwm.keymap.set("Control+Option+K", omniwm.cmd.focus("up"))' "${INIT}"
+    grep -Fxq 'omniwm.keymap.set("Control+Option+L", omniwm.cmd.focus("right"))' "${INIT}"
+}
+
+@test "init.luau binds Ctrl+Opt+Shift+H/J/K/L to move left/down/up/right" {
+    grep -Fxq 'omniwm.keymap.set("Control+Option+Shift+H", omniwm.cmd.move("left"))' "${INIT}"
+    grep -Fxq 'omniwm.keymap.set("Control+Option+Shift+J", omniwm.cmd.move("down"))' "${INIT}"
+    grep -Fxq 'omniwm.keymap.set("Control+Option+Shift+K", omniwm.cmd.move("up"))' "${INIT}"
+    grep -Fxq 'omniwm.keymap.set("Control+Option+Shift+L", omniwm.cmd.move("right"))' "${INIT}"
+}
+
+@test "init.luau binds exactly the eight HJKL chords, every one on Ctrl+Opt" {
+    [ "$(grep -c 'omniwm\.keymap\.set(' "${INIT}")" -eq 8 ]
+    run sh -c "grep 'omniwm\\.keymap\\.set(' \"${INIT}\" | grep -v 'set(\"Control+Option+\\(Shift+\\)\\{0,1\\}[HJKL]\"'"
+    [ -z "${output}" ] || { echo "${output}"; return 1; }
+}
+
+@test "settings.luau keeps the arrow-key focus and move hotkeys next to the HJKL chords" {
+    for D in Left Down Up Right; do
+        grep -Fxq "            binding = \"Control+Option+${D} Arrow\"," "${SETTINGS}"
+        grep -Fxq "            binding = \"Control+Option+Shift+${D} Arrow\"," "${SETTINGS}"
+    done
+}
+
+@test "the OmniWM init.luau link is macOS-only" {
+    run _link_if '~/.config/omniwm/init.luau'
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *'[ "$(uname)" = Darwin ]'* ]] || { echo "${output}"; return 1; }
+    grep -Fq 'path: content/home/.config/omniwm/init.luau' "${CONFIG}"
 }
 
 # --- Brewfile and links -------------------------------------------------------
@@ -127,21 +170,65 @@ assert p["workspaceBar"]["position"] == "belowMenuBar"' "${OMNIWM}/shell/shell.t
 }
 
 @test "the OmniWM settings link is macOS-only like the other Darwin entries" {
-    run _link_if '~/.config/omniwm/settings.toml'
+    run _link_if '~/.config/omniwm/settings.luau'
     [ "${status}" -eq 0 ]
     [[ "${output}" == *'[ "$(uname)" = Darwin ]'* ]] || { echo "${output}"; return 1; }
-    grep -Fq 'path: content/home/.config/omniwm/settings.toml' "${CONFIG}"
+    grep -Fq 'path: content/home/.config/omniwm/settings.luau' "${CONFIG}"
+    run ! grep -Fq '.toml' <(grep -F 'omniwm' "${CONFIG}")
 }
 
 @test "the workspace bar files are linked on macOS only, OmniWM's own shell files never" {
-    for target in shell/shell.toml shell/themes/menubar.toml shell/widgets/workspaces; do
+    for target in shell/shell.luau shell/themes/menubar.luau shell/widgets/workspaces shell/widgets/layout; do
         run _link_if "~/.config/omniwm/${target}"
         [ "${status}" -eq 0 ]
         [[ "${output}" == *'[ "$(uname)" = Darwin ]'* ]] || { echo "${target}: ${output}"; return 1; }
     done
     run ! grep -Fq 'omniwm/shell/default' "${CONFIG}"
     run ! grep -Fq 'omniwm.d.luau' "${CONFIG}"
-    run ! grep -Fq 'wallpaper.toml' "${CONFIG}"
+    run ! grep -Fq 'wallpaper' "${CONFIG}"
+}
+
+@test "the layout widget is linked to its tracked directory on macOS only" {
+    run _link_if '~/.config/omniwm/shell/widgets/layout'
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *'[ "$(uname)" = Darwin ]'* ]] || { echo "${output}"; return 1; }
+    grep -Fq 'path: content/home/.config/omniwm/shell/widgets/layout' "${CONFIG}"
+    [ -f "${LAYOUT_WIDGET}" ]
+}
+
+@test "the layout widget sits before system-stats in the trailing group, on a bar without showLayout" {
+    grep -Eq '^ +trailing = \{ "layout", "system-stats" \},$' "${SHELL_CONFIG}"
+    _top_block "${SETTINGS}" statusBar | grep -Fxq '        showLayout = false,'
+}
+
+@test "init.luau publishes layout.<name> shell keys on layout.changed and workspace.active" {
+    grep -Fq 'omniwm.dispatch("shell", "set", "layout." .. row.name, row.layout)' "${INIT}"
+    grep -Fq 'omniwm.on("layout.changed", publish,' "${INIT}"
+    grep -Fq 'omniwm.on("workspace.active", publish,' "${INIT}"
+    [ "$(grep -c 'reads = { "workspaces", "details" }' "${INIT}")" -eq 2 ]
+}
+
+@test "init.luau registers the toggle-layout command for widgets, toggling the workspace layout" {
+    grep -Fq 'omniwm.command("toggle-layout", function()' "${INIT}"
+    grep -Fq 'omniwm.dispatch(omniwm.cmd.toggleWorkspaceLayout())' "${INIT}"
+    grep -Fq '{ fromWidgets = true })' "${INIT}"
+}
+
+@test "the layout widget reads the layout.<id> shell key and clicking it invokes toggle-layout" {
+    grep -Fq 'ctx.data.vars["layout." .. workspace.id]' "${LAYOUT_WIDGET}"
+    grep -Fq 'omniwm.invokeFlexCommand("toggle-layout")' "${LAYOUT_WIDGET}"
+    grep -Fq 'onClick = function()' "${LAYOUT_WIDGET}"
+}
+
+@test "the layout widget has the niri and dwindle glyphs and a tooltip for each" {
+    grep -Fq 'niri = { name = "rectangle.split.3x1", help = ' "${LAYOUT_WIDGET}"
+    grep -Fq 'dwindle = { name = "rectangle.split.2x2", help = ' "${LAYOUT_WIDGET}"
+    grep -Fq 'help = omniwm.l10n(symbol.help),' "${LAYOUT_WIDGET}"
+}
+
+@test "settings.luau has every workspace on the niri layout" {
+    [ "$(grep -c 'layoutType = ' "${SETTINGS}")" -ge 1 ]
+    run ! grep -v 'layoutType = "niri",' <(grep 'layoutType = ' "${SETTINGS}")
 }
 
 @test "the OmniWM config directory is created before linking" {
@@ -163,7 +250,9 @@ assert p["workspaceBar"]["position"] == "belowMenuBar"' "${OMNIWM}/shell/shell.t
 }
 
 @test "every assigned OmniWM hotkey is on Ctrl+Opt" {
-    # Keyboard bindings only; mouse modifiers live in their own keys.
-    run sh -c "grep -E '^binding = ' \"${SETTINGS}\" | grep -v -e '\"Unassigned\"' -e '^binding = \"Control+Option+'"
+    # Keyboard bindings only; mouse modifiers live in their own keys. "Default"
+    # is OmniWM's in-palette / in-overview key, not a global hotkey.
+    grep -Eq '^ +binding = "Control\+Option\+' "${SETTINGS}"
+    run sh -c "grep -E '^ +binding = ' \"${SETTINGS}\" | grep -v -e '\"Unassigned\"' -e '\"Default\"' -e '^ *binding = \"Control+Option+'"
     [ -z "${output}" ]
 }
