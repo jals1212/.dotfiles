@@ -28,6 +28,7 @@ brew "fd"
 brew "fzf"
 brew "gh"
 brew "git"
+brew "glab" # GitLab CLI
 brew "mise"
 brew "ripgrep"
 brew "ast-grep"
@@ -103,6 +104,8 @@ brew "mole" if OS.mac?
 
 # ── Test runner ──────────────────────────────────────
 brew "bats-core"
+brew "parallel" # GNU parallel: lets `make -f config/Makefile test` run bats with --jobs
+brew "luau" # luau-compile: tests/omniwm_config.bats syntax-checks the tracked OmniWM Luau files
 
 # ── Fonts ────────────────────────────────────────────
 # Only the font chosen with ./dots font (DOTS_FONT, machine-local in

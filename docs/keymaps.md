@@ -201,14 +201,16 @@ Copy mode uses vi keys: `v` begins selection, `Ctrl-v` toggles rectangle selecti
 
 ## OmniWM
 
-Hotkeys come from the tracked `content/home/.config/omniwm/settings.toml` (`[[hotkeys]]`; every id not listed here is `Unassigned`). OmniWM writes that file when you change a hotkey in its Settings window.
+Hotkeys come from the tracked `content/home/.config/omniwm/settings.luau` (`hotkeys`; every id not listed here is `Unassigned`, including OmniWM's global `undo`/`redo`). Bindings set to `Default` are OmniWM's keys inside the command palette and the overview, not global hotkeys. OmniWM writes that file when you change a hotkey in its Settings window.
+
+`settings.luau` holds one binding per action, so the extra `Ctrl+Opt(+Shift)+H/J/K/L` chords live in the tracked `content/home/.config/omniwm/init.luau` (OmniWM's config script, `omniwm.keymap.set`), linked to `~/.config/omniwm/init.luau` on macOS. OmniWM reads it at start, so restart OmniWM after editing it.
 
 ### Focus and move
 
 | Key | Action |
 | --- | --- |
-| `Ctrl+Opt+←/↓/↑/→` | Focus left/down/up/right (`Ctrl+Opt+H/J/K/L` on the Corne) |
-| `Ctrl+Opt+Shift+←/↓/↑/→` | Move window left/down/up/right (`Ctrl+Opt+Shift+H/J/K/L` on the Corne) |
+| `Ctrl+Opt+←/↓/↑/→` or `Ctrl+Opt+H/J/K/L` | Focus left/down/up/right (`H/J/K/L` is a native OmniWM binding from `init.luau`, no longer only the Corne key overrides, which keep working) |
+| `Ctrl+Opt+Shift+←/↓/↑/→` or `Ctrl+Opt+Shift+H/J/K/L` | Move window left/down/up/right (`H/J/K/L` from `init.luau`, like focus) |
 | `Ctrl+Opt+Home` / `End` | Focus first / last column |
 | `Ctrl+Opt+Shift+Home` / `End` | Move column to first / last |
 | `Ctrl+Opt+Shift+Page Up` / `Page Down` | Move column to the workspace above / below |
@@ -233,7 +235,7 @@ Hold `Shift` as well to move the focused window to the workspace instead of swit
 
 | Key | Action |
 | --- | --- |
-| `Ctrl+Opt+/` | Toggle workspace layout |
+| `Ctrl+Opt+/` | Toggle workspace layout (clicking the layout glyph in the workspace bar does the same) |
 | `Ctrl+Opt+V` | Toggle column tabbed |
 | `Ctrl+Opt+Y` | Consume a window into the column: stacks them vertically |
 | `Ctrl+Opt+O` | Take the window out of its column into a new one (horizontal) |
