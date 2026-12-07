@@ -14,8 +14,9 @@ omniwm.keymap.set("Control+Option+Shift+J", omniwm.cmd.move("down"))
 omniwm.keymap.set("Control+Option+Shift+K", omniwm.cmd.move("up"))
 omniwm.keymap.set("Control+Option+Shift+L", omniwm.cmd.move("right"))
 
--- Layout indicator: publish the layout of every visible workspace as the shell key
--- "layout.<workspace name>"; the layout widget (shell/widgets/layout) reads it.
+-- Layout indicator: publish the layout of every visible or focused workspace as the
+-- shell key "layout.<workspace name>"; the layout widget (shell/widgets/layout) reads it.
+-- Key: the workspace name; the bar workspace id (BarWorkspace.id) is the workspace name.
 local function publish(event: any)
     for _, row in ipairs(event.workspaces or {}) do
         if row.layout ~= nil and (row.visible or row.focused) then

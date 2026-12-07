@@ -75,11 +75,29 @@ _top_block() {
     _top_block "${SETTINGS}" workspaceBar | grep -Fxq '        enabled = true,'
 }
 
-@test "tracked OmniWM Luau files pass luau-analyze" {
-    command -v luau-analyze >/dev/null 2>&1 || skip "luau-analyze not installed"
-    run luau-analyze "${SHELL_CONFIG}" "${OMNIWM}/shell/themes/menubar.luau" \
-        "${OMNIWM}/shell/widgets/workspaces/settings.luau"
+# _luau_syntax_check <file>... — parse/compile only (luau-compile --mode null);
+# it needs none of the OmniWM globals, so a settings, config, theme or widget file
+# is checked as is. Prints the compiler's error and fails on a syntax error.
+_luau_syntax_check() {
+    luau-compile --null "$@"
+}
+
+@test "every tracked OmniWM Luau file compiles (syntax check with luau-compile)" {
+    command -v luau-compile >/dev/null 2>&1 || skip "luau-compile not installed"
+    files="$(find "${OMNIWM}" -type f -name '*.luau' | sort)"
+    [ "$(printf '%s\n' "${files}" | wc -l | tr -d ' ')" -eq 7 ]
+    # shellcheck disable=SC2086 # one argument per file; the paths hold no spaces
+    run _luau_syntax_check ${files}
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+}
+
+@test "the luau syntax check catches a syntax error" {
+    command -v luau-compile >/dev/null 2>&1 || skip "luau-compile not installed"
+    cp "${INIT}" "${BATS_TEST_TMPDIR}/broken.luau"
+    printf 'local broken =\n' >> "${BATS_TEST_TMPDIR}/broken.luau"
+    run _luau_syntax_check "${BATS_TEST_TMPDIR}/broken.luau"
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *'SyntaxError'* ]] || { echo "${output}"; return 1; }
 }
 
 # --- no personal data ---------------------------------------------------------
@@ -113,10 +131,13 @@ _top_block() {
     grep -Fxq '                position = "belowMenuBar",' "${SHELL_CONFIG}"
 }
 
-@test "the menubar theme is a Luau theme with white text in both appearances" {
-    grep -Fxq '    light = {' "${OMNIWM}/shell/themes/menubar.luau"
-    grep -Fxq '    dark = {' "${OMNIWM}/shell/themes/menubar.luau"
-    [ "$(grep -Fxc '        foreground = "#FFFFFF",' "${OMNIWM}/shell/themes/menubar.luau")" -eq 2 ]
+@test "the menubar theme is one white-text palette shared by both appearances" {
+    theme="${OMNIWM}/shell/themes/menubar.luau"
+    grep -Fxq 'local palette = {' "${theme}"
+    grep -Fxq '    light = palette,' "${theme}"
+    grep -Fxq '    dark = palette,' "${theme}"
+    [ "$(grep -Fxc '    foreground = "#FFFFFF",' "${theme}")" -eq 1 ]
+    run ! grep -Fxq '    light = {' "${theme}"
 }
 
 @test "the copied OmniWM shell files keep their GPL notice and say they were modified" {
@@ -169,6 +190,10 @@ _top_block() {
     run ! grep -Fq 'omniwm' <(grep -E '^tap ' "${BREWFILE}")
 }
 
+@test "Brewfile installs luau (luau-compile, the syntax check of the tracked Luau files) with the test runner" {
+    sed -n '/^# ── Test runner/,/^# ── Fonts/p' "${BREWFILE}" | grep -Fq 'brew "luau"'
+}
+
 @test "the OmniWM settings link is macOS-only like the other Darwin entries" {
     run _link_if '~/.config/omniwm/settings.luau'
     [ "${status}" -eq 0 ]
@@ -214,10 +239,30 @@ _top_block() {
     grep -Fq '{ fromWidgets = true })' "${INIT}"
 }
 
-@test "the layout widget reads the layout.<id> shell key and clicking it invokes toggle-layout" {
+@test "the layout widget reads the layout.<workspace name> shell key and clicking it invokes toggle-layout" {
     grep -Fq 'ctx.data.vars["layout." .. workspace.id]' "${LAYOUT_WIDGET}"
     grep -Fq 'omniwm.invokeFlexCommand("toggle-layout")' "${LAYOUT_WIDGET}"
     grep -Fq 'onClick = function()' "${LAYOUT_WIDGET}"
+}
+
+@test "the layout key is the workspace name on both sides: init.luau publishes row.name, the widget reads the bar workspace id, and both files say they are equal" {
+    rule='the bar workspace id (BarWorkspace.id) is the workspace name'
+    publish_key="$(grep -o '"layout\." \.\. [a-z.]*' "${INIT}")"
+    read_key="$(grep -o '"layout\." \.\. [a-z.]*' "${LAYOUT_WIDGET}")"
+    [ "${publish_key}" = '"layout." .. row.name' ] || { echo "${publish_key}"; return 1; }
+    [ "${read_key}" = '"layout." .. workspace.id' ] || { echo "${read_key}"; return 1; }
+    grep -Fq -- "-- Key: the workspace name; ${rule}." "${INIT}"
+    grep -Fq -- "-- Key: the workspace name; ${rule}." "${LAYOUT_WIDGET}"
+    run ! grep -Fq 'layout.<workspace id>' "${INIT}" "${LAYOUT_WIDGET}" "${REPO_ROOT_REAL}/docs/tools.md"
+}
+
+@test "the shell.luau header mentions the layout widget" {
+    head -n 3 "${SHELL_CONFIG}" | grep -Fq 'layout glyph (widgets/layout)'
+}
+
+@test "the layout widget says what spanIslands does and init.luau says visible or focused workspaces" {
+    grep -Eq '^-- spanIslands' "${LAYOUT_WIDGET}"
+    grep -Fq 'every visible or focused workspace' "${INIT}"
 }
 
 @test "the layout widget has the niri and dwindle glyphs and a tooltip for each" {

@@ -1,8 +1,12 @@
 -- Layout indicator: the layout (niri or dwindle) of this bar's focused workspace.
--- init.luau publishes it as shell keys "layout.<workspace id>"; Bar.layout (which needs
+-- init.luau publishes it as shell keys "layout.<workspace name>"; Bar.layout (which needs
 -- statusBar.showLayout) is only the fallback until the first value arrives.
+-- Key: the workspace name; the bar workspace id (BarWorkspace.id) is the workspace name.
 -- Clicking it toggles the layout, like Ctrl+Opt+/.
 
+-- spanIslands: OmniWM's built-in widgets (workspaces, system-stats, scratchpads) set it
+-- and the Luau API does not document it; kept as in them (apparently the widget is
+-- drawn on every island of the bar rather than on one).
 spanIslands = true
 
 local look = require("../lib/look")
