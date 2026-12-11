@@ -128,7 +128,6 @@ cask "omniwm" if OS.mac?
 # ── GUI Apps (casks are macOS-only) ──────────────────
 cask "brave-browser" if OS.mac?
 cask "keka" if OS.mac?
-cask "microsoft-teams" if OS.mac?
 cask "open-pencil/tap/open-pencil" if OS.mac?
 cask "orbstack" if OS.mac?
 cask "windows-app" if OS.mac?
