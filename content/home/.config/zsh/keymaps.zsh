@@ -31,3 +31,6 @@ zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
 bindkey '^P' up-line-or-beginning-search    # Ctrl-P
 bindkey '^N' down-line-or-beginning-search  # Ctrl-N
+
+# Pasted text: no standout highlight, it hid the cursor until the next keypress.
+zle_highlight=('paste:none')
