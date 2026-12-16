@@ -99,9 +99,9 @@ local settings: OmniWMSettings = {
     borders = {
         color = {
             alpha = 1,
-            blue = 0.979300037944676,
-            green = 1,
-            red = 0.08458520228437894,
+            blue = 0.9686274509803922,
+            green = 0.6509803921568628,
+            red = 0.796078431372549,
         },
         enabled = true,
         glow = {
@@ -125,7 +125,7 @@ local settings: OmniWMSettings = {
                 red = 0,
             },
         },
-        width = 2,
+        width = 3,
     },
     clipboard = {
         historyEnabled = false,
