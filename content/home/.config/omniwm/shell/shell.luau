@@ -13,6 +13,8 @@ return {
                 position = "belowMenuBar",
                 reserveLayoutSpace = true,
                 transparentBackground = true,
+                -- Lift the bar toward the menu bar so windows below do not cover it.
+                yOffset = 12,
             },
         },
     },

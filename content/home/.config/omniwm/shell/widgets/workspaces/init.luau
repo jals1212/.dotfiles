@@ -43,6 +43,11 @@ local function metrics(ctx: Context, style: BarStyle, settings): Metrics
             m[key] = value
         end
     end
+    -- Shorter workspace pills: trim the icon frame and the pill height, keep the side padding.
+    if not m.vertical then
+        m.slot = math.min(m.slot, m.icon + 2)
+        m.item = math.min(m.item, m.slot + 2)
+    end
     m.margin = (m.slot - m.icon) / 2
     return m
 end
