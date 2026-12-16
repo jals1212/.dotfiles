@@ -268,7 +268,11 @@ _luau_syntax_check() {
 @test "the layout widget has the niri and dwindle glyphs and a tooltip for each" {
     grep -Fq 'niri = { name = "rectangle.split.3x1", help = ' "${LAYOUT_WIDGET}"
     grep -Fq 'dwindle = { name = "rectangle.split.2x2", help = ' "${LAYOUT_WIDGET}"
-    grep -Fq 'help = omniwm.l10n(symbol.help),' "${LAYOUT_WIDGET}"
+    grep -Fq 'help = symbol.help,' "${LAYOUT_WIDGET}"
+}
+
+@test "the tracked shell widgets do not call omniwm.l10n (removed in OmniWM 0.9.5)" {
+    run ! grep -rn 'omniwm\.l10n' "${OMNIWM}/shell"
 }
 
 @test "settings.luau has every workspace on the niri layout" {

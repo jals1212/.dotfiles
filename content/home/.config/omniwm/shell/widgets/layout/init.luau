@@ -30,7 +30,7 @@ function render(ctx: Context)
     end
     -- Click: the "toggle-layout" command that init.luau exports to widgets.
     return ui.stack{ onClick = function() omniwm.invokeFlexCommand("toggle-layout") end,
-        help = omniwm.l10n(symbol.help),
+        help = symbol.help,
         look.glyph{ name = symbol.name, size = look.px(ctx, "icon"), weight = "medium",
             color = "secondaryForeground" } }
 end
